@@ -8,6 +8,11 @@
 <title>Challan Lens: online demo</title>
 <meta name="description" content="Finds riders without a helmet in a photo and reads their Indian number plate. Runs in your browser. The photo never leaves your device.">
 <meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Challan Lens: online demo">
+<meta property="og:description" content="Click a photo. The page finds riders without a helmet and reads their number plate, all in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://anshuman7183.github.io/challan-lens/">
+<meta property="og:image" content="https://anshuman7183.github.io/challan-lens/preview.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -85,14 +90,14 @@
         <tr><th scope="row">More than two riders</th><td>16 right</td><td>24 photos</td></tr>
       </tbody>
     </table>
-    <p class="small">These numbers are from the full app, which I run on a computer. This page uses smaller copies of its models. They gave the same “no helmet” answer for 178 of 180 photos, and the same plate score. Expect less on two-wheelers and on your own photos. <a href="https://github.com/Anshuman7183/challan-lens#how-good-is-it">All numbers and limits</a></p>
+    <p class="small">These numbers are from the full app on a computer. The project's reviewer measured the plates. This page uses smaller copies of the models. In the reviewer's test they gave the same “no helmet” answer for 178 of 180 photos, and the same plate score. Expect less on two-wheelers and on your own photos. <a href="https://github.com/Anshuman7183/challan-lens#how-good-is-it">All numbers and limits</a></p>
     <p>A photo can only show helmets and the number of riders. Crossing on red and driving on the wrong side need a video. The <a href="https://github.com/Anshuman7183/challan-lens">full app</a> checks those too.</p>
   </section>
 </main>
 
 <footer>
   <div class="wrap small">
-    <p><b>Photos.</b> “No helmet” and “Weak camera”: <a href="https://www.flickr.com/photos/fyunkie/944613954">This Is why I love India</a> by Fionn Kidney, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. The number plate was replaced with an invented one, and for “Weak camera” the photo was made smaller and blurred. “Helmets on”: <a href="https://www.flickr.com/photos/jasongraham99/21526832745">Indonesian Uber on motorcycles</a> by Jason Graham, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, cropped, with the number plates made unreadable.</p>
+    <p><b>Photos.</b> “No helmet” and “Weak camera”: <a href="https://www.flickr.com/photos/fyunkie/944613954">This Is why I love India</a> by Fionn Kidney, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. The number plate was replaced with an invented one, and for “Weak camera” the photo was made smaller and blurred. “Helmets on”: “Indonesian Uber on motorcycles” by Jason Graham, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, as listed in <a href="https://storage.googleapis.com/openimages/web/index.html">Open Images</a> (its Flickr page is no longer online), cropped, with the number plates made unreadable.</p>
     <p><b>Code.</b> Apache-2.0, by Anshuman Nayak. The models and their licences are listed in the <a href="NOTICE.txt">notice</a>.</p>
   </div>
 </footer>

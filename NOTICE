@@ -45,6 +45,11 @@ onnxruntime-web 1.31.1, by Microsoft
                     MIT License, full text at the end of this file
                     Not in git. It is copied into the website from npm.
 
+Two parts of the JavaScript in the folder web were written again after other
+people's code: image.js follows the formulas of OpenCV
+(https://github.com/opencv/opencv, Apache License 2.0), and letterbox in
+detect.js follows open-image-models (MIT License, by ankandrew, see above).
+
 
 PICTURES
 
@@ -61,6 +66,7 @@ no-helmet.jpg, weak-camera.jpg
 
 helmets-on.jpg      "Indonesian Uber on motorcycles" by Jason Graham
                     https://www.flickr.com/photos/jasongraham99/21526832745
+                    (no longer online in December 2026)
                     Creative Commons Attribution 2.0 (CC BY 2.0), as listed in
                     Google's Open Images dataset
                     https://creativecommons.org/licenses/by/2.0/

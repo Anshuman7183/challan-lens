@@ -1,6 +1,6 @@
 # Progress
 
-Last updated on 29 December 2026.
+Last updated on 30 December 2026.
 
 ## Stage 1: Challan Lens on GitHub and running on a laptop
 
@@ -52,7 +52,7 @@ Done on the laptop:
 
 The reviewer's change was read and tried out before it was published. It had a mistake: the rule for OD and DD took the two characters after DD as the district. Plates with a one-digit district are allowed too, so DD3A1234 was read correctly and then changed to OD3A1234, 98% sure. All 70 tests passed, because none had a DD plate with a one-digit district.
 
-Now the district is taken from the plate format, with one or two digits. DD3A1234 stays DD, and DD5AB1234 still becomes OD5AB1234, because DD has no district 5. A new test checks this. The reviewer reproduced the mistake and agreed with the correction. The accuracy numbers above were measured before it.
+Now the district is taken from the plate format, with one or two digits. DD3A1234 stays DD, and DD5AB1234 still becomes OD5AB1234, because DD has no district 5. A new test checks this. The reviewer reproduced the mistake and agreed with the correction. The reviewer measured the accuracy numbers above again after the correction. They did not change.
 
 ### Before and after on the laptop
 
@@ -69,8 +69,62 @@ The sample photo of a scooter, checked on the Windows 11 laptop from stage 1 whi
 
 The memory grows on the second photo, because onnxruntime then reserves one block for each model. With that setting switched off, the new version stayed about 100 MB lower.
 
+## Stage 3: the online demo
+
+Live at https://anshuman7183.github.io/challan-lens/
+
+Done by the reviewer on Linux:
+
+- The four models with their weights in 8 bits, 38 MB instead of 146 MB, and the three sample photos.
+- Compared with the normal models: the same "no helmet" answer on 178 of 180 photos, the same "triple riding" answer on 179, the same score on the second plate set, and the same found or not found plate on 151 of 160 whole photos.
+- A smaller model for road users (D-FINE nano) was tried and rejected. With the same limits it found only a quarter of the riders.
+
+Done on the laptop:
+
+- `shrink_weights.py` gave exactly the same four files. They are in the release `web-models-v1`.
+- The photo check was written again in JavaScript, in the folder `web`. It runs in the visitor's browser. There is no server.
+- 24 JavaScript tests compare every small step with the Python code. 35 mistakes were put into a copy of the code on purpose. At first 4 of them were not noticed, so test cases were added. Now all 35 are.
+- 7 new Python tests make sure that the expected results are up to date. There are 78 Python tests now.
+- 12 browser tests open the finished site. One of them, the comparison of the three samples with the Python app, also runs in Firefox and WebKit, the engine of Safari. That makes 14 runs. The site is published only if all of them pass.
+- 120 street photos from the helmet picture set: Chrome and the Python app gave the same alerts, vehicles and riders for all 120. The largest difference in a chance was 0.002. Only 1 of these photos had a plate that could be read.
+- 40 photos with invented plates: the same alert and plate for all 40, and for 36 of them the app was sure enough to fill in a number.
+- A photo with 48 megapixels, stored turned: the same alert and plate as in Python, after 4.5 seconds.
+
+### The three samples
+
+Python and Chrome with the same web models:
+
+| Sample | Rule | Python | Chrome |
+|---|---|---|---|
+| No helmet | no helmet, 99.5% | TN00CL1234, 88.4% | TN00CL1234, 88.4% |
+| Weak camera | no helmet, 94.2% | left empty, 21.0% | left empty, 21.0% |
+| Helmets on | no alert | plate not read | plate not read |
+
+### The live site on the laptop
+
+Chrome 159 on the Windows 11 laptop from stage 1, plugged in. Three rounds, each with an empty browser.
+
+| | |
+|---|---|
+| Download for the page | 0.3 MB |
+| Download in all, after the first check | 37.5 MB |
+| First check, with the download | 6.0 to 8.6 seconds |
+| Second check | 1.9 to 3.5 seconds |
+| Third check, without a plate to read | 1.4 to 2.4 seconds |
+| First check of a second visit, no model is downloaded | 4.9 to 5.0 seconds |
+| Longest pause of the page during a check | 0.24 seconds |
+
+### What went wrong on the way
+
+- The first version failed in Firefox in the tests on GitHub, so it was not published. The page's security policy did not allow the worker to load its own files, or the test server had refused a connection. Both were changed together, so it is not known which one it was.
+- Python's small web server refused connections when several test browsers asked at the same time: 19 of 72 pages did not load completely. The tests now use their own server, `tests/web/serve.js`, with 0 of 72. It also showed that a page that loads only in part did nothing at all. Now it says so.
+- The passenger in "Helmets on" is a close case for the web models: 59% "no helmet", against 17% with the normal models. An alert needs 85%, so there is none. The page shows this head as "Not sure".
+
 ## Not tested
 
+- The online demo on a real phone. Only a phone-sized window and WebKit on Linux were used. A phone with little memory may not manage it.
+- Firefox on the laptop. Windows Smart App Control blocks the Firefox of the test tool, so Firefox runs only on GitHub.
+- The online demo with a screen reader. The automatic accessibility check finds no mistakes, and everything works with the keyboard, but nobody has listened to it.
 - The new plate reading on plates of two-wheelers in real traffic. The test plates are mostly on trucks and vans.
 - Large "IND" text between the lines of a real two-line plate. On drawn plates it can add an N to the number.
 - `start.sh` on a Mac.
@@ -80,6 +134,5 @@ The memory grows on the second photo, because onnxruntime then reserves one bloc
 
 ## Next
 
-- Stage 3: a free online demo that runs in the visitor's browser.
 - Stage 4: real Indian road video.
 - Stage 5: README and demo video.

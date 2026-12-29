@@ -9,6 +9,6 @@ Changes: the number plate was replaced with an invented one. TN 00 CL 1234 can't
 For weak-camera.jpg the picture was also made smaller and blurred.
 
 **helmets-on.jpg**
-"Indonesian Uber on motorcycles" by Jason Graham, https://www.flickr.com/photos/jasongraham99/21526832745
+"Indonesian Uber on motorcycles" by Jason Graham, https://www.flickr.com/photos/jasongraham99/21526832745 (no longer online in December 2026)
 Licence: CC BY 2.0, https://creativecommons.org/licenses/by/2.0/ (as listed in Google's Open Images dataset)
 Changes: cropped, and the number plates were made unreadable.

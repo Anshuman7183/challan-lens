@@ -2,11 +2,19 @@
 
 [![tests](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml/badge.svg)](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml)
 
-Challan is the Indian word for a traffic fine. Challan Lens watches road video, finds vehicles that break a rule and reads their number plate. A person confirms every alert. It is a portfolio project and does not issue real fines.
+**Try it in your browser: https://anshuman7183.github.io/challan-lens/**
 
-A portfolio project on a traffic police theme. It watches road video, finds vehicles that break a rule, reads their Indian number plate and shows an alert to a traffic officer. The officer confirms or rejects it. Nothing is sent to a vehicle owner by itself.
+Click a sample photo and see the alert with the number plate. There is nothing to install, and the photo never leaves your device.
 
-## Start
+[![The online demo: a rider without a helmet is marked, and the number plate is read](docs/online-demo.jpg)](https://anshuman7183.github.io/challan-lens/)
+
+*Photo: "This Is why I love India" by Fionn Kidney, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). The number plate was replaced with an invented one.*
+
+Challan is the Indian word for a traffic fine. Challan Lens watches road video, finds vehicles that break a rule, reads their Indian number plate and shows an alert to a traffic officer. The officer confirms or rejects it. It is a portfolio project and does not issue real fines. Nothing is sent to a vehicle owner by itself.
+
+The online demo checks photos. The full app, below, also checks video and live cameras.
+
+## Start the full app
 
 - Windows: install Python 3.12, then double-click `start.bat`. The page opens by itself.
 - Mac or Linux: install Python 3.12, run `./start.sh`, then open the address it prints.
@@ -67,6 +75,17 @@ The new way to read two lines was chosen on 38 of the 142 two-line plates. On th
 
 An earlier README said 70% for two-line plates on the first set. That number was too kind, because many of its 53 pictures show the same plate. Counting each of the 26 plates once, it was 48%, and it is 83% now.
 
+## The online demo
+
+The [demo page](https://anshuman7183.github.io/challan-lens/) runs the photo check in the visitor's browser, with [onnxruntime-web](https://github.com/microsoft/onnxruntime). There is no server, so it costs nothing and no photo is uploaded. It is plain HTML, CSS and JavaScript in the folder [web](web), without a framework.
+
+- **Small models:** their weights are stored in 8 bits (release [web-models-v1](https://github.com/Anshuman7183/challan-lens/releases/tag/web-models-v1)). The first check downloads 37 MB. After that the browser keeps the files.
+- **Same accuracy, checked by the reviewer:** on 180 helmet photos the small models gave the same "no helmet" answer as the normal ones for 178. On the second plate set the score is the same. On 160 whole photos, mostly with tiny plates, a plate was found or not found in the same way for 151.
+- **Same answer as Python:** the photo check was written again in JavaScript. With the same small models, Chrome gave the same alerts and plates as the Python app on 120 street photos and on 40 photos with invented plates. No chance or confidence differed by more than 0.003.
+- **Privacy:** the page may only talk to its own site. The browser itself enforces this, and a test checks it. Heads in a visitor's own photo are blurred on the screen until the visitor switches it off.
+
+To run it on your own computer, with Python and Node.js: `python scripts/build_site.py`, then `node tests/web/serve.js _site 4173`, and open http://localhost:4173.
+
 ## Limits
 
 - A turn that is allowed on red (free left) is still reported. The officer rejects it.
@@ -79,6 +98,7 @@ An earlier README said 70% for two-line plates on the first set. That number was
 - Large "IND" text between the lines of a two-line plate can add an N to the number. This was seen on drawn plates only.
 - The live camera part was tested with a simulated camera only.
 - Speeding is not checked. It needs a calibrated and certified speed device.
+- The online demo checks photos only, with up to 50 megapixels. It needs a browser from mid-2023 or newer. It was not tried on a real phone yet, only in a phone-sized window.
 
 ## What real police use would need
 
@@ -103,7 +123,11 @@ Every decision is stored with the officer's name. Each line contains a fingerpri
 
 ## Tests
 
-`pip install -r requirements.txt -r requirements-dev.txt` and then `python -m pytest tests`. GitHub runs them on Windows and Ubuntu, with Python 3.12 and 3.14, for every push.
+- **Python:** `pip install -r requirements.txt -r requirements-dev.txt` and then `python -m pytest tests`.
+- **JavaScript:** `node --test "tests/web/*.test.js"`. The expected results come from the Python code, for drawn pictures and random numbers.
+- **The finished website:** Playwright opens it in Chromium, Firefox and WebKit (the engine of Safari) and compares it with the Python app. [site.yml](.github/workflows/site.yml) has the commands. The site is published only if every test passes.
+
+GitHub runs all of them for every push, the Python tests on Windows and Ubuntu with Python 3.12 and 3.14.
 
 ## Models and data
 
@@ -122,6 +146,10 @@ Added in stage 2, and run by the same reviewer:
 
 - **Smaller plate model:** `prune_dead.py` removes the 90% of the weights that can never change the output. They died during the authors' training. The file shrinks from 75.6 to 7.7 MB and runs about 5 times faster. On 300 plates no output changed by more than 0.00003.
 - **Both plate shapes:** `bench_shapes.py` measures one-line and two-line plates separately on a folder of pictures.
+
+Added in stage 3:
+
+- **Web models:** `shrink_weights.py` stores the weights of a model in 8 bits. On the laptop it gave exactly the four files that the reviewer had made on Linux.
 
 On the author's Windows laptop, Smart App Control blocks a part of numpy that most of these scripts need. The app does not need that part. `bench_shapes.py` does run there, but it was only tried on three drawn plates.
 
