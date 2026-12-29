@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traffic violation review</title>
+<style>
+:root{--bg:#eef1f0;--panel:#fff;--ink:#17211f;--soft:#5a6865;--line:#d3dad8;--act:#0b5d4e;--act-ink:#fff;--sel:#dfece8;--warn:#a34700;--warn-bg:#fdeedd;--bad:#a3261f;--ok:#0b5d4e;--r:8px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1514;--panel:#18211f;--ink:#e8eeec;--soft:#9dacaa;--line:#2c3936;--act:#5cc4ab;--act-ink:#06201a;--sel:#20342f;--warn:#ffb468;--warn-bg:#3a2712;--bad:#ff8f86;--ok:#5cc4ab}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:8px 14px}
+button:hover{border-color:var(--soft)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+button.main{background:var(--act);border-color:var(--act);color:var(--act-ink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 auto 0 0}
+#net{font-size:13px;color:var(--soft)}#net.off{color:var(--bad);font-weight:600}
+main{display:grid;grid-template-columns:340px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.tabs{display:flex;padding:8px;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;padding:7px 4px;font-size:14px}.tabs [aria-selected=true]{background:var(--sel);font-weight:600}
+#jobs{border-bottom:1px solid var(--line)}#jobs div.job{padding:8px 14px;font-size:13px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+#jobs button{padding:2px 8px;font-size:12px}progress{width:100%;grid-column:1/-1;height:5px;accent-color:var(--act)}
+#list{overflow:auto;flex:1;margin:0;padding:0;list-style:none}
+#list button{width:100%;display:grid;grid-template-columns:76px 1fr;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px}
+#list button[aria-current=true]{background:var(--sel)}
+#list img{width:76px;height:62px;object-fit:cover;border-radius:5px;background:var(--bg)}
+#list b{display:block;font-size:14px;line-height:1.3}#list .p{font:600 14px ui-monospace,Consolas,monospace}#list .p.none{font:14px system-ui;color:var(--warn)}
+#list small{color:var(--soft)}
+.empty{padding:28px 20px;color:var(--soft)}
+#detail{overflow:auto;padding:20px 24px 40px}
+#detail h2{margin:0;font-size:22px}.meta{color:var(--soft);margin:4px 0 16px}
+.look{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.look a{display:block}.look img{display:block;width:100%;border-radius:var(--r);background:#000}
+.side{display:grid;gap:12px}.side img.v{max-height:300px;object-fit:contain}.side figure{margin:0}.side figcaption{font-size:13px;color:var(--soft);margin-bottom:4px}
+.plate{display:flex;border:2px solid #111;border-radius:7px;overflow:hidden;background:#fff;color:#111;max-width:300px}
+.plate i{background:#0b3c9c;color:#fff;font:700 11px system-ui;padding:0 5px;display:flex;align-items:flex-end;padding-bottom:5px}
+.plate input{border:0;width:100%;min-width:0;background:#fff;color:#111;font:700 25px ui-monospace,Consolas,monospace;padding:7px 8px;text-transform:uppercase;letter-spacing:.03em}
+.plate:focus-within{outline:3px solid var(--act);outline-offset:2px}.plate input:focus{outline:0}
+.hint{font-size:13px;color:var(--soft);margin:6px 0 0}.hint.warn{color:var(--warn);background:var(--warn-bg);padding:8px 10px;border-radius:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.err{color:var(--bad);font-weight:600;margin:0}
+label{font-weight:600;font-size:14px}select,.txt{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:8px 10px;width:100%}
+.done{padding:10px 12px;border-radius:6px;background:var(--sel)}
+dialog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);padding:22px 24px;width:min(1000px,94vw);max-height:94vh;overflow:auto}
+dialog.small{width:min(480px,94vw)}dialog::backdrop{background:#000a}dialog h2{margin:0 0 12px;font-size:19px}dialog form{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tool[aria-pressed=true]{background:var(--sel);border-color:var(--act);font-weight:600}
+canvas{width:100%;border-radius:var(--r);background:var(--bg);cursor:crosshair;touch-action:none}
+fieldset{border:1px solid var(--line);border-radius:var(--r);display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}fieldset label{font-weight:400}
+@media(max-width:1050px){.look{grid-template-columns:1fr}}
+@media(max-width:760px){body{height:auto}main{grid-template-columns:1fr}aside{border-right:0}#list{max-height:42vh}.two,fieldset{grid-template-columns:1fr}#detail{padding:16px}}
+</style></head><body>
+<header><h1>Traffic violation review</h1><span id="net" role="status"></span>
+<button id="bCam">Cameras</button><a id="exp" href="/api/export.csv" download hidden><button tabindex="-1">Download confirmed list</button></a><button class="main" id="bCheck">Check a photo or video</button></header>
+<main><aside><div class="tabs" role="tablist"></div><div id="jobs"></div><ul id="list"></ul></aside><section id="detail" aria-live="polite"></section></main>
+
+<dialog id="dCheck" class="small"><form method="dialog"><h2>Check a photo or video</h2>
+<div><label for="cFile">File</label><input id="cFile" class="txt" type="file" accept="image/*,video/*"><p class="hint">Photos show helmet and triple riding only. Red light and wrong side need a video and a camera setup.</p></div>
+<div><label for="cCam">Camera</label><select id="cCam"></select></div><p class="err" id="cErr" hidden></p>
+<div class="row"><button class="main" id="cGo" type="button">Start checking</button><button value="x">Cancel</button></div></form></dialog>
+
+<dialog id="dCam"><form method="dialog"><h2>Cameras</h2>
+<div class="two"><div><label for="kPick">Camera</label><select id="kPick"></select></div><div><label for="kFile">Picture or video from this camera</label><input id="kFile" class="txt" type="file" accept="image/*,video/*"></div>
+<div><label for="kName">Name</label><input id="kName" class="txt" maxlength="80" placeholder="MG Road junction, north"></div><div><label for="kPlace">Place</label><input id="kPlace" class="txt" maxlength="200" placeholder="MG Road, Gurugram"></div></div>
+<div class="row" id="tools"></div><canvas id="cv" width="1280" height="720" hidden></canvas><p class="hint" id="kHint"></p>
+<fieldset id="kRules"><legend>Violations to look for</legend></fieldset>
+<div id="kLive" hidden><label for="kUrl">Live address of this camera</label><div class="row"><input id="kUrl" class="txt" style="flex:1" placeholder="rtsp://"><button type="button" id="kStart">Start watching</button></div></div>
+<p class="err" id="kErr" hidden></p><div class="row"><button class="main" type="button" id="kSave">Save camera</button><button value="x">Close</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let S={alerts:[],rules:{},cameras:[],jobs:[],counts:{}},tab='new',cur=null;
+const TABS={new:'To review',confirmed:'Confirmed',rejected:'Rejected'};
+const pretty=p=>{const m=/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{4})$/.exec(p);return m?m.slice(1).filter(Boolean).join(' '):p};
+const when=t=>new Date(t*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const VEH={motorcycle:'Two-wheeler',car:'Car',bus:'Bus',truck:'Truck'};
+async function api(u,o={}){const j=o.json;const r=await fetch(u,{method:j||o.body?'POST':o.method||'GET',headers:{'X-Review':'1',...(j?{'Content-Type':'application/json'}:{})},body:j?JSON.stringify(j):o.body});
+ if(!r.ok){let m='The server did not answer properly. Try again.';try{const d=(await r.json()).detail;if(typeof d=='string')m=d}catch{}throw Error(m)}return r}
+function tabs(){const t=$('.tabs');t.replaceChildren(...Object.entries(TABS).map(([k,n])=>{const c=S.alerts.filter(a=>a.status==k).length;const b=el('button',{textContent:`${n} ${c}`,onclick(){tab=k;cur=null;draw()}});b.setAttribute('role','tab');b.setAttribute('aria-selected',k==tab);return b}));$('#exp').hidden=!S.alerts.some(a=>a.status=='confirmed')}
+function list(){const L=S.alerts.filter(a=>a.status==tab);if(!L.some(a=>a.id==cur))cur=L[0]?.id??null;
+ $('#list').replaceChildren(...L.map(a=>{const b=el('button',{onclick(){cur=a.id;draw()}},el('img',{src:`/evidence/${a.id}/vehicle`,alt:'',loading:'lazy'}),el('span',{},el('b',{textContent:S.rules[a.rule].name}),el('span',{className:a.plate?'p':'p none',textContent:a.plate?pretty(a.plate):'Plate not readable'}),el('br'),el('small',{textContent:`${a.camera}, ${when(a.created)}`})));b.setAttribute('aria-current',a.id==cur);return el('li',{},b)}));
+ if(!L.length)$('#list').append(el('li',{className:'empty',textContent:{new:'Nothing to review. New alerts appear here by themselves.',confirmed:'No confirmed violations yet.',rejected:'No rejected alerts.'}[tab]}))}
+function detail(){const D=$('#detail'),a=S.alerts.find(a=>a.id==cur);if(!a){D.replaceChildren(el('div',{className:'empty',textContent:tab=='new'?'Check a photo or video, or start a live camera, to get alerts.':'Choose an alert on the left.'}));return}
+ if(D.dataset.id==a.id+a.status&&D.contains(document.activeElement))return;D.dataset.id=a.id+a.status;
+ const r=S.rules[a.rule],inp=el('input',{id:'pl',value:pretty(a.plate),maxLength:16,autocomplete:'off',spellcheck:false,readOnly:a.status!='new'});inp.setAttribute('aria-label','Number plate');
+ const err=el('p',{className:'err',hidden:true}),pic=(n,al,c='')=>{const l=el('a',{href:`/evidence/${a.id}/${n}`,target:'_blank'},el('img',{src:`/evidence/${a.id}/${n}`,alt:al,className:c}));return l};
+ const side=el('div',{className:'side'});
+ if(a.files.plate)side.append(el('figure',{},el('figcaption',{textContent:'Plate in the picture'}),pic('plate','Close-up of the number plate')));
+ const pl=el('div',{},el('label',{htmlFor:'pl',textContent:'Number plate'}),el('div',{className:'plate'},el('i',{textContent:'IND'}),inp));
+ if(a.status=='new')pl.append(!a.plate?el('p',{className:'hint warn',textContent:'The plate could not be read. Type it only if you can read it in the picture.'}):a.plate_conf<.9?el('p',{className:'hint warn',textContent:'The reading is uncertain. Compare every character with the picture.'}):el('p',{className:'hint',textContent:a.plate_frames>1?`Read the same way in ${a.plate_frames} frames. Compare it with the picture.`:'Compare it with the picture before you confirm.'}));
+ side.append(pl);
+ const go=async(status,reason='')=>{err.hidden=true;try{const x=await(await api('/api/alerts/'+a.id,{json:{status,plate:inp.value,reason}})).json();put(x)}catch(e){err.textContent=e.message;err.hidden=false}};
+ if(a.status=='new'){const why=el('select',{},...['','No violation','Vehicle or rider seen wrongly','Plate cannot be read','Allowed turn or emergency vehicle','Same vehicle reported twice'].map(t=>el('option',{value:t,textContent:t||'Choose a reason to reject'})));why.setAttribute('aria-label','Reason for rejecting');
+  side.append(err,el('button',{className:'main',textContent:'Confirm violation',onclick:()=>go('confirmed')}),el('div',{className:'row',style:'flex-wrap:nowrap'},why,el('button',{textContent:'Reject',onclick:()=>go('rejected',why.value)})))}
+ else side.append(el('p',{className:'done',textContent:`${TABS[a.status]} by ${a.officer}, ${when(a.decided)}${a.reason?'. '+a.reason:''}`}),err,el('button',{textContent:'Move back to review',onclick:()=>go('new')}));
+ side.append(el('figure',{},el('figcaption',{textContent:'Vehicle'}),pic('vehicle','The vehicle',' v')));
+ const m=[VEH[a.vehicle]||a.vehicle,a.camera+(a.place?', '+a.place:''),when(a.created),a.video_time!=null?`${clock(a.video_time)} in the video`:'',`Section ${r.section}`].filter(Boolean).join('  |  ');
+ D.replaceChildren(el('h2',{textContent:r.name}),el('p',{className:'meta',textContent:m}),el('div',{className:'look'},pic('scene','The whole scene with the vehicle marked'),side))}
+function jobsDraw(){const T={waiting:'Waiting',running:'Checking',stopped:'Stopped',failed:'Failed'};$('#jobs').replaceChildren(...S.jobs.slice(-3).reverse().filter(j=>!j.hide).map(j=>{const d=el('div',{className:'job'},el('span',{textContent:`${j.name}: ${j.state=='finished'?(j.found?`${j.found} alert${j.found>1?'s':''}`:'no violations found'):j.state=='running'&&j.kind=='live'?'watching':T[j.state]}`}));const on=['waiting','running'].includes(j.state);
+ d.append(el('button',{textContent:on?'Stop':'Hide',onclick(){if(on)api(`/api/jobs/${j.id}/stop`,{method:'POST'});else{j.hide=1;jobsDraw()}}}));if(j.state=='running'&&j.kind=='video')d.append(el('progress',{max:1,value:j.done}));if(j.error)d.append(el('span',{className:'err',textContent:j.error}));return d}))}
+function draw(){tabs();list();detail()}
+function put(a){const i=S.alerts.findIndex(x=>x.id==a.id);if(i<0)S.alerts.unshift(a);else S.alerts[i]=a;draw()}
+function putJob(j){const i=S.jobs.findIndex(x=>x.id==j.id);if(i<0)S.jobs.push(j);else S.jobs[i]={...S.jobs[i],...j};jobsDraw()}
+async function load(){S=await(await api('/api/state')).json();draw();jobsDraw()}
+const net=(t,off)=>{$('#net').textContent=t;$('#net').className=off?'off':''};
+const ev=new EventSource('/api/events');ev.onopen=()=>{net(S.user?`Signed in as ${S.user}`:'');load().then(()=>net(S.user!='officer'?`Signed in as ${S.user}`:'')).catch(e=>net(e.message,1))};ev.onerror=()=>net('Connection lost. New alerts are not arriving. Trying again.',1);
+ev.addEventListener('alert',e=>{const a=JSON.parse(e.data);const fresh=!S.alerts.some(x=>x.id==a.id);put(a);if(fresh){document.title=`(${S.alerts.filter(x=>x.status=='new').length}) Traffic violation review`}});
+ev.addEventListener('job',e=>putJob(JSON.parse(e.data)));addEventListener('focus',()=>document.title='Traffic violation review');
+const camOpts=(s,first)=>s.replaceChildren(el('option',{value:'',textContent:first}),...S.cameras.map(c=>el('option',{value:c.id,textContent:c.name})));
+$('#bCheck').onclick=()=>{camOpts($('#cCam'),'No camera setup');$('#cErr').hidden=true;$('#dCheck').showModal()};
+$('#cGo').onclick=async()=>{const f=$('#cFile').files[0],E=$('#cErr');E.hidden=true;if(!f){E.textContent='Choose a file first.';E.hidden=false;return}const b=new FormData;b.append('file',f);if($('#cCam').value)b.append('camera',$('#cCam').value);$('#cGo').disabled=true;$('#cGo').textContent='Uploading';
+ try{putJob(await(await api('/api/check',{body:b})).json());$('#dCheck').close();$('#cFile').value='';tab='new';draw()}catch(e){E.textContent=e.message;E.hidden=false}$('#cGo').disabled=false;$('#cGo').textContent='Start checking'};
+// camera setup
+const TOOL={stop_line:['Stop line','Drag along the stop line, from one side of the road to the other.'],signal_box:['Signal light','Drag a box around the lamps of the traffic signal.'],flow:['Traffic direction','Drag an arrow in the direction traffic is allowed to move.']};
+let K={},tool='stop_line',img=null,drag=null;const cv=$('#cv'),cx=cv.getContext('2d');
+function kDraw(){$('#tools').hidden=cv.hidden=!img;$('#kHint').textContent=img?TOOL[tool][1]:'Choose a picture or video to draw the stop line, signal and direction on it.';$('#tools').replaceChildren(...Object.entries(TOOL).map(([k,[n]])=>{const b=el('button',{type:'button',className:'tool',textContent:n+(K[k]?' (set)':''),onclick(){tool=k;kDraw()}});b.setAttribute('aria-pressed',k==tool);return b}),el('button',{type:'button',textContent:'Remove this mark',disabled:!K[tool],onclick(){K[tool]=null;kDraw()}}));
+ if(!img)return;const W=cv.width,H=cv.height;cx.drawImage(img,0,0,W,H);cx.lineWidth=W/260;const P=p=>[p[0]*W,p[1]*H];
+ for(const[k,c]of[['stop_line','#ffd400'],['signal_box','#ff5a4f'],['flow','#39d5b0']]){const m=drag&&k==tool?drag:K[k];if(!m)continue;const[a,b]=m.map(P);cx.strokeStyle=c;cx.beginPath();if(k=='signal_box')cx.rect(a[0],a[1],b[0]-a[0],b[1]-a[1]);else{cx.moveTo(...a);cx.lineTo(...b);if(k=='flow'){const t=Math.atan2(b[1]-a[1],b[0]-a[0]),s=W/40;for(const d of[2.6,-2.6]){cx.moveTo(...b);cx.lineTo(b[0]+s*Math.cos(t+d),b[1]+s*Math.sin(t+d))}}}cx.stroke()}}
+const at=e=>{const r=cv.getBoundingClientRect(),c=v=>Math.min(1,Math.max(0,v));return[c((e.clientX-r.left)/r.width),c((e.clientY-r.top)/r.height)]};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=at(e);drag=[p,p]};cv.onpointermove=e=>{if(drag){drag=[drag[0],at(e)];kDraw()}};cv.onpointerup=()=>{if(drag&&Math.hypot(drag[0][0]-drag[1][0],drag[0][1]-drag[1][1])>.01)K[tool]=drag;drag=null;kDraw()};
+function kLoad(id){K={...(S.cameras.find(c=>c.id==id)||{rules:Object.keys(S.rules)})};$('#kName').value=K.name||'';$('#kPlace').value=K.place||'';$('#kLive').hidden=!K.id;$('#kErr').hidden=true;$('#kRules').replaceChildren(el('legend',{textContent:'Violations to look for'}),...Object.entries(S.rules).map(([k,r])=>el('label',{},el('input',{type:'checkbox',value:k,checked:K.rules.includes(k)}),' '+r.name)));kDraw()}
+$('#bCam').onclick=()=>{camOpts($('#kPick'),'New camera');img=null;$('#kFile').value='';kLoad('');$('#dCam').showModal()};$('#kPick').onchange=e=>kLoad(e.target.value);
+const kErr=e=>{$('#kErr').textContent=e.message;$('#kErr').hidden=false};
+$('#kFile').onchange=async e=>{if(!e.target.files[0])return;const b=new FormData;b.append('file',e.target.files[0]);$('#kErr').hidden=true;$('#kHint').textContent='Opening the file';try{const u=URL.createObjectURL(await(await api('/api/frame',{body:b})).blob());img=new Image;img.src=u;await img.decode();cv.width=img.width;cv.height=img.height;kDraw()}catch(x){kErr(x)}};
+$('#kSave').onclick=async()=>{const n=$('#kName').value.trim();if(!n)return kErr(Error('Give the camera a name.'));const d={name:n,place:$('#kPlace').value.trim(),stop_line:K.stop_line||null,signal_box:K.signal_box||null,flow:K.flow||null,rules:[...$('#kRules').querySelectorAll(':checked')].map(i=>i.value)};
+ if(d.rules.includes('red_light')&&!!d.stop_line!=!!d.signal_box)return kErr(Error('The red light check needs both the stop line and the signal light.'));
+ try{const c=await(await api('/api/cameras'+(K.id?'?id='+K.id:''),{json:d})).json();S.cameras=S.cameras.filter(x=>x.id!=c.id).concat(c);camOpts($('#kPick'),'New camera');$('#kPick').value=c.id;kLoad(c.id);$('#kHint').textContent='Camera saved.'}catch(x){kErr(x)}};
+$('#kStart').onclick=async()=>{try{putJob(await(await api('/api/live',{json:{url:$('#kUrl').value.trim(),camera:K.id}})).json());$('#dCam').close()}catch(x){kErr(x)}};
+</script></body></html>

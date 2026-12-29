@@ -1,0 +1,91 @@
+# Traffic violation review
+
+A portfolio project on a traffic police theme. It watches road video, finds vehicles that break a rule, reads their Indian number plate and shows an alert to a traffic officer. The officer confirms or rejects it. Nothing is sent to a vehicle owner by itself.
+
+## Start
+
+- Windows: install Python 3.12, then double-click `start.bat`.
+- Mac or Linux: run `./start.sh`.
+
+Open http://localhost:8000. The first start installs packages and needs internet. After that it works offline.
+
+1. Open **Cameras**, choose a picture or video from the camera, and mark the stop line, the signal light and the traffic direction.
+2. Press **Check a photo or video**, choose the file and the camera.
+3. Alerts appear on the left. Check the plate, then confirm or reject.
+
+A live camera can be started from **Cameras** with its `rtsp://` address, after the camera is saved.
+
+## What it checks
+
+| Violation | Photo | Video | Needs |
+|---|---|---|---|
+| No helmet | yes | yes | |
+| More than two people on a two-wheeler | yes | yes | |
+| Crossed the stop line on red | | yes | stop line and signal light marked |
+| Wrong side | | yes | traffic direction marked |
+
+In video, a rule must be broken in several frames before an alert is made.
+
+## How it works
+
+1. **D-FINE small** finds people, two-wheelers, cars, buses and trucks.
+2. People are matched to the two-wheeler they sit on. Vehicles are followed from frame to frame.
+3. **DINOv2 small** and a small classifier trained for this project check each rider's head for a helmet.
+4. **YOLOv9 tiny** finds the plate and **Awiros ANPR-OCR** reads it. A sloped plate is straightened first, and a two-line plate is cut into its lines, which are read next to each other. The reading must fit the Indian format and a real state code. Several looks and several frames vote on the final number.
+5. If the reading is below 50% sure, the plate is left empty and the officer types it.
+
+## How good is it
+
+Measured on 29 December 2026.
+
+| Part | Result | Test |
+|---|---|---|
+| Plate reader | 88.8% of plates exactly right | 1,595 pictures of 882 Indian plates |
+| Plate reader, when at least 90% sure | 98.5% right, covers 67% of pictures | same |
+| Two-line plates (most two-wheelers) | 70% exactly right (47% before the lines were separated) | 53 pictures of 26 plates from the same set, so a small test. The method was chosen on these pictures too |
+| One-line plates seen at an angle | 83% exactly right (70% before straightening) | 145 pictures from the same set |
+| Helmet, clear picture | 93% of "no helmet" calls right, finds 80% of them | 1,429 heads, tested on pictures not used in training |
+| Helmet, head about 32 pixels wide | 81% right, finds 56% | same, made smaller. The app skips heads under 40 pixels |
+| Triple riding, single photos | 16 of 24 right | checked by eye. The wrong ones were people standing behind the bike |
+| Red light | 4 of 4 crossings found, none wrong | one 31 second video, not from India |
+| Wrong side | only tested with drawn scenes | |
+
+The plate model's authors trained on public pictures, so some of the test plates may have been in its training. Expect lower numbers on your own cameras. Measure again there before relying on it.
+
+## Limits
+
+- A turn that is allowed on red (free left) is still reported. The officer rejects it.
+- Plates need to be about 100 pixels wide. A wide junction camera is often not enough, so use a second, zoomed camera for plates.
+- On a 4-core computer without a graphics card, a 31 second 2568x1440 video takes about 80 seconds. A live camera is checked at about 2 frames a second.
+- The live camera part was tested with a simulated camera only.
+- Speeding is not checked. It needs a calibrated and certified speed device.
+
+## What real police use would need
+
+- The owner's name comes from the government VAHAN database. Only authorised agencies can get access.
+- An electronic challan needs clear pictures of the offence and plate, the date, time and place, the section of the Act, and a signed certificate for the electronic record ([ministry notification, August 2021](https://pib.gov.in/PressReleasePage.aspx?PRID=1747285)). Rules changed again in 2026, so a legal officer must check the current text.
+- Pictures of people are personal data. Alerts that nobody confirms are deleted after 30 days (`TVD_KEEP_DAYS`).
+
+## Settings (environment variables)
+
+| Name | Use |
+|---|---|
+| `TVD_USERS` | `ravi:password1,asha:password2`. Needed before other computers can open the app |
+| `TVD_HOST` | `0.0.0.0` lets other computers open it. Put it behind HTTPS |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Sends each alert with a picture to a Telegram chat. Telegram stores what it receives, so get approval first |
+| `ALERT_WEBHOOK_URL` | Sends each alert as JSON to another system |
+| `TVD_KEEP_DAYS` | Days to keep unconfirmed alerts, 30 if not set |
+
+## History
+
+Every decision is stored with the officer's name. Each line contains a fingerprint of the line before it, and each picture has its own fingerprint, so later changes can be noticed. `/api/health` checks the history.
+
+## Tests
+
+`pip install pytest httpx` and then `python -m pytest tests`
+
+## Models and data
+
+D-FINE (Apache-2.0), DINOv2 (Apache-2.0), open-image-models plate detector (MIT), Awiros ANPR-OCR (Apache-2.0, converted to ONNX, denormal weights set to zero). Helmet classifier trained on the Bike Helmet Detection pictures by cute-face on Hugging Face (CC BY 4.0). Plate test pictures: zenitsu09/indian-number-plate on Hugging Face, no licence stated, used for testing only and not included here.
+
+`training-scripts` holds the scripts used to train and test the models, as they were run. Their folder paths need changing before they run elsewhere.
