@@ -7,7 +7,7 @@ Last updated on 29 December 2026.
 Done:
 
 - Version 0.2 is in git, with an Apache-2.0 licence and a `NOTICE` for the reused models and pictures.
-- `scripts/get_models.py` downloads the four big models from the `models-v1` release and checks their fingerprints. A download that breaks off is tried again, up to 3 times. `start.bat` and `start.sh` run it first.
+- `scripts/get_models.py` downloads the four big models from this project's releases and checks their fingerprints. A download that breaks off is tried again, up to 3 times. `start.bat` and `start.sh` run it first.
 - `start.bat` works when port 8000 is already in use, and opens the page only when the server answers.
 - `start.bat` and `start.sh` use Python 3.12, 3.13 or 3.14, whichever they find first. Python 3.15 does not work yet, because onnxruntime 1.32.0 has no package for it.
 - `training-scripts` take their paths from the command line.
@@ -19,8 +19,7 @@ Done:
 
 Measured on a Windows 11 laptop (Intel Core Ultra 5 225H, 16 GB, Python 3.12.10):
 
-- One photo of a scooter with a two-line plate: one "no helmet" alert, plate read correctly, 76% sure.
-- 4.4 seconds for the first photo, because the models load. 1.2 to 1.7 seconds for each of the next five checks of the same photo.
+- One photo of a scooter with a two-line plate: one "no helmet" alert, plate read correctly, 76% sure. The seconds and the memory are in the table under stage 2.
 
 Checked by a reviewer on Linux with Python 3.13, from the public code at commit b874034:
 
@@ -32,9 +31,47 @@ Checked by a reviewer on Linux with Python 3.13, from the public code at commit 
 
 The training scripts cannot run on this laptop, because Windows Smart App Control blocks a part of numpy that they need. The app does not need that part.
 
+## Stage 2: two-line plates and a smaller plate model
+
+Done by the reviewer on Linux:
+
+- Two-line plates: 84% of 142 plates exactly right, up from 70%. One-line plates stay at 94% of 152.
+- The plate model shrank from 75.6 to 7.7 MB with the same output, and runs about 5 times faster.
+- The whole app needed 440 MB of memory for one photo, down from 701 MB.
+- `start.sh` was run from start to finish at commit 5868cb0, after it learned to choose a Python version.
+- The old README number for two-line plates (70% of 53 pictures) was too kind. Many of the pictures show the same plate. Per plate it was 48%, and it is 83% now.
+
+Done on the laptop:
+
+- The new model is in the `models-v2` release. `scripts/get_models.py` replaced only that file.
+- The old and the new model gave the same output on 60 drawn plates and 10 pictures of noise. The largest difference was 0.0002.
+- 71 tests, up from 62.
+
+### A mistake found before publishing
+
+The reviewer's change was read and tried out before it was published. It had a mistake: the rule for OD and DD took the two characters after DD as the district. Plates with a one-digit district are allowed too, so DD3A1234 was read correctly and then changed to OD3A1234, 98% sure. All 70 tests passed, because none had a DD plate with a one-digit district.
+
+Now the district is taken from the plate format, with one or two digits. DD3A1234 stays DD, and DD5AB1234 still becomes OD5AB1234, because DD has no district 5. A new test checks this. The reviewer reproduced the mistake and agreed with the correction. The accuracy numbers above were measured before it.
+
+### Before and after on the laptop
+
+The sample photo of a scooter, checked on the Windows 11 laptop from stage 1 while it ran on battery. The old and the new version took turns, four rounds each. Every round started the app again and checked the photo four times.
+
+| | Before (5868cb0) | After |
+|---|---|---|
+| Plate | correct | correct |
+| How sure | 76% | 89% |
+| First check, with loading the models | 5.3 to 6.1 seconds | 4.4 to 4.7 seconds |
+| Each of the next three checks | 2.1 to 2.5 seconds | 1.8 to 2.2 seconds |
+| Highest memory after one photo | 506 MB | 414 MB |
+| Highest memory after four | 676 MB | 533 MB |
+
+The memory grows on the second photo, because onnxruntime then reserves one block for each model. With that setting switched off, the new version stayed about 100 MB lower.
+
 ## Not tested
 
-- `start.sh` from start to finish after it learned to choose between Python versions. The reviewer's run was before that change. The choice itself is tested on Ubuntu for every push.
+- The new plate reading on plates of two-wheelers in real traffic. The test plates are mostly on trucks and vans.
+- Large "IND" text between the lines of a real two-line plate. On drawn plates it can add an N to the number.
 - `start.sh` on a Mac.
 - A real live camera. Only a simulated one was used.
 - The wrong side rule on real video. Only drawn scenes were used.
@@ -42,7 +79,6 @@ The training scripts cannot run on this laptop, because Windows Smart App Contro
 
 ## Next
 
-- Stage 2: better plates of two-wheelers and a cleaner plate model.
 - Stage 3: a free online demo that runs in the visitor's browser.
 - Stage 4: real Indian road video.
 - Stage 5: README and demo video.

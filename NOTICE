@@ -24,8 +24,8 @@ plate_finder.onnx   YOLOv9 tiny plate detector from open-image-models, by ankand
 plate_ocr.onnx      Awiros ANPR-OCR
                     https://huggingface.co/Awiros/anpr-ocr
                     Apache License 2.0
-                    Changed for this project: converted to ONNX, and denormal
-                    weights set to zero, and weights that can never change the output
+                    Changed for this project: converted to ONNX, denormal weights
+                    set to zero, and weights that can never change the output
                     removed. It was not trained further.
 
 helmet.npz          Helmet classifier trained for this project on DINOv2 features of
