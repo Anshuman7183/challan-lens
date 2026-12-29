@@ -214,8 +214,10 @@ def test_dd_with_a_real_district_needs_better_evidence():
     assert sure.text == "DD02AB1234" and sure.confidence <= 0.5
 
 def test_dd_with_a_one_digit_district():
+    from tvd.pipeline import READABLE; from tvd.plate_ocr import combine
     for t in ("DD3A1234", "DD3AB1234"):                                     # district 3 exists, so this is not Odisha
         r = decode(model_output(t)); assert r.text == t and r.confidence <= 0.5
+        assert combine([r] * 11).confidence < READABLE                      # so the app leaves the plate empty
     assert decode(model_output("DD5AB1234")).text == "OD5AB1234"            # district 5 does not
 
 def test_looks_that_disagree_lower_the_confidence():
