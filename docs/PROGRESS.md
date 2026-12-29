@@ -15,7 +15,7 @@ Done:
 - GitHub runs the tests on Windows and Ubuntu with Python 3.12 and 3.14 for every push.
 - `docs/HOW-IT-WORKS.md` explains every step.
 - The project was renamed to Challan Lens. The Python package `tvd` and the `TVD_` settings keep their names.
-- Tried like a new user: a fresh clone in a new folder, then only `start.bat`. The first try stopped because the connection dropped during a model download, which is why broken downloads are now tried again. The second try, from zero, downloaded all four models and opened the page 90 seconds after the start. The Python packages were already in pip's cache, so a first install on a new computer takes longer.
+- Tried like a new user: a fresh clone in a new folder, then only `start.bat`. The first try stopped because the connection dropped during a model download, which is why broken downloads are now tried again. The second try, from zero, downloaded all four models and opened the page 90 seconds after the start. After the rename it was done again from the new address, and the page opened after 55 seconds. The Python packages were already in pip's cache, so a first install on a new computer takes longer.
 
 Measured on a Windows 11 laptop (Intel Core Ultra 5 225H, 16 GB, Python 3.12.10):
 
