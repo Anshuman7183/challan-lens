@@ -130,7 +130,34 @@ def greedy(lp: np.ndarray):
     return text, prob
 
 
+def odisha_or_daman(p: np.ndarray, district: str) -> np.ndarray:
+    """The model often takes the O of OD (Odisha) for a D, which gives DD (Dadra, Daman and Diu).
+
+    DD only has the districts 01 to 03, so DD05 has to be OD05. Odisha has about 25 times as many
+    registered vehicles (5.2 million against 0.2 million in 2015), so DD needs much better evidence.
+    """
+    O, D = [CHARS.index(c) for c in "Oo"], [CHARS.index(c) for c in "Dd"]
+    p = p.copy()
+    t = int(np.nonzero(p[:, D].sum(1) > 0.3)[0][0]) if (p[:, D].sum(1) > 0.3).any() else 0
+    while t < len(p) and p[t, D].sum() > 0.05:            # the steps that write the first letter
+        o, d = p[t, O].sum(), p[t, D].sum()
+        share = 25 * o / (25 * o + d) if district in ("01", "02", "03") else 1.0
+        p[t, O + D] = 0
+        p[t, O[0]], p[t, D[0]] = (o + d) * share, (o + d) * (1 - share)
+        t += 1
+    return p
+
+
 def decode(p: np.ndarray, skip: float = 1.0) -> PlateRead:
+    r = _decode(p, skip)
+    if r.text.startswith("DD") and r.valid:
+        r = _decode(odisha_or_daman(p, r.text[2:4]), skip)
+        if r.text.startswith("DD"):                       # in the tests every such reading was really OD
+            r.confidence = min(r.confidence, 0.5)
+    return r
+
+
+def _decode(p: np.ndarray, skip: float) -> PlateRead:
     lp = np.log(np.clip(p, 1e-9, 1))
     # The model has separate capital and small letters; plates only have capitals.
     lp[:, 11:37] = np.logaddexp(lp[:, 11:37], lp[:, 37:63])
@@ -146,56 +173,75 @@ def decode(p: np.ndarray, skip: float = 1.0) -> PlateRead:
     return PlateRead(best[1], best[2], is_valid_plate(best[1]), raw)
 
 
-def straighten(img: np.ndarray, limit: float = 0.6) -> np.ndarray:
+HEIGHT = 96        # every plate is scaled to this height before its lines are looked for
+
+
+def _letter_edges(img: np.ndarray) -> np.ndarray:
+    """Strong where the picture changes from left to right, as it does at every letter."""
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (3, 3), 0).astype(np.float32)
+    e = np.abs(cv2.Sobel(g, cv2.CV_32F, 1, 0))
+    return np.minimum(e, np.percentile(e, 97))
+
+
+def level(img: np.ndarray, limit: float = 0.6):
     """Undo the slope of a plate seen from the side.
 
     Tries many slopes and keeps the one that gathers the letters into the sharpest rows.
+    Returns the levelled picture, its letter edges, and how much text each row holds.
     """
     h, w = img.shape[:2]
-    g = cv2.cvtColor(cv2.resize(img, (max(16, w * 64 // h), 64)), cv2.COLOR_BGR2GRAY)
-    e = np.abs(cv2.Sobel(cv2.GaussianBlur(g, (3, 3), 0).astype(np.float32), cv2.CV_32F, 1, 0))
-    m = int(e.shape[1] * 0.06)
-    e = e[:, m: e.shape[1] - m]                 # the plate's own side edges would mislead it
-    W = e.shape[1]
+    W = max(24, w * HEIGHT // h)
+    img = cv2.resize(img, (W, HEIGHT), interpolation=cv2.INTER_AREA if h > HEIGHT else cv2.INTER_LINEAR)
+    edges = _letter_edges(img)
+    m = int(W * 0.08)
+    inside = np.zeros_like(edges)                         # the plate's own frame would mislead it
+    inside[4:-4, m: W - m] = 1
+    edges *= inside
 
-    def lean(a, k, width, height, **kw):
-        pad = int(abs(k) * width) + 1
-        return cv2.warpAffine(a, np.float32([[1, 0, 0], [k, 1, pad if k < 0 else 0]]), (width, height + pad), **kw)
+    def lean(a, k, **kw):
+        pad = int(abs(k) * W) + 1
+        return cv2.warpAffine(a, np.float32([[1, 0, 0], [k, 1, pad if k < 0 else 0]]), (W, HEIGHT + pad), **kw)
 
     def sharp(k):
-        r = lean(e, k, W, 64).sum(1)
+        r = lean(edges, k).sum(1)
         return float(((r / (r.sum() + 1e-6)) ** 2).sum())
-    k = max(np.linspace(-limit, limit, 41), key=sharp)
-    return img if abs(k) < 0.03 else lean(img, k, w, h, borderMode=cv2.BORDER_REPLICATE)
+    k = max(np.linspace(-limit, limit, 49), key=sharp)
+    edges, seen = lean(edges, k), lean(inside, k).sum(1)
+    # Average over the real picture only, not over the corners that levelling adds.
+    rows = np.where(seen > 0.3 * (W - 2 * m), edges.sum(1) / np.maximum(seen, 1), 0)
+    return lean(img, k, borderMode=cv2.BORDER_REPLICATE), edges, np.convolve(rows, np.ones(5) / 5, "same")
 
 
-def _rows(img):
-    """How much text there is in every row (sideways edges, smoothed)."""
-    h, w = img.shape[:2]
-    m, n = int(w * 0.08), max(3, h // 24 | 1)
-    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    r = np.abs(cv2.Sobel(g, cv2.CV_32F, 1, 0))[:, m: w - m].mean(1)
-    return np.convolve(r, np.ones(n) / n, "same")
+def text_rows(rows: np.ndarray):
+    """First row, emptiest row near the middle, and end of the text. The last value says how full that
+    middle row is: under about 0.6 for two lines, over 0.9 for one line."""
+    if rows.max() <= 0:
+        return 0, len(rows) // 2, len(rows), 1.0
+    i = np.nonzero(rows > 0.35 * np.percentile(rows[rows > 0], 90))[0]
+    a, b = int(i[0]), int(i[-1]) + 1
+    if b - a < 8:
+        return 0, len(rows) // 2, len(rows), 1.0
+    x = a + (b - a) // 4
+    c = x + int(rows[x: a + (b - a) * 3 // 4].argmin())
+    return a, c, b, float(rows[c] / (np.percentile(rows[a:b], 75) + 1e-6))
 
 
-def _band(r, low, pad):
-    """First and last row that hold text."""
-    i = np.nonzero(r > low * np.percentile(r, 95))[0]
+def side_by_side(top: np.ndarray, bottom: np.ndarray, same_width: bool) -> np.ndarray:
+    """Put the two lines of a plate next to each other, the way the reading model expects them."""
+    if same_width:
+        T, W = max(len(top), len(bottom)), max(top.shape[1], bottom.shape[1])
+        return np.hstack([cv2.resize(top, (W, T)), cv2.resize(bottom, (W, T))])
+    return np.hstack([cv2.resize(x, (max(6, x.shape[1] * 48 // len(x)), 48)) for x in (top, bottom)])
+
+
+def _trim(line: np.ndarray, edges: np.ndarray) -> np.ndarray:
+    """Cut off the empty space left and right of the letters. The model fills such gaps with invented letters."""
+    col = np.convolve(edges.mean(0), np.ones(7) / 7, "same")
+    i = np.nonzero(col > 0.35 * np.percentile(col, 85))[0]
     if len(i) < 3:
-        return 0, len(r)
-    p = max(1, int((i[-1] + 1 - i[0]) * pad))
-    return max(0, i[0] - p), min(len(r), i[-1] + 1 + p)
-
-
-def side_by_side(img, r):
-    """Cut a two-line plate at the emptiest row near the middle and put the lines next to each other."""
-    H, W = img.shape[:2]
-    x = int(H * 0.28)
-    c = x + int(r[x: max(x + 1, int(H * 0.72))].argmin())
-    q = max(1, H // 30)
-    top, bottom = img[: c + q], img[max(0, c - q):]
-    T = max(top.shape[0], bottom.shape[0])
-    return np.hstack([cv2.resize(top, (W, T)), cv2.resize(bottom, (W, T))])
+        return line
+    m = max(2, len(edges) // 5)
+    return line[:, max(0, i[0] - m): i[-1] + 1 + m]
 
 
 def combine(reads: list[PlateRead]) -> PlateRead:
@@ -234,12 +280,23 @@ class PlateReader:
             return PlateRead("", 0.0, False, "")
         looks = [self._prep(img)]
         if w / h < 2.4:                                   # two lines, or one line seen at an angle
-            flat = straighten(img)
-            r = _rows(flat)
-            a, b = _band(r, 0.35, 0.10)
-            looks.append(self._prep(flat[a:b]))
-            a, b = _band(r, 0.20, 0.06)
-            two = side_by_side(flat[a:b], r[a:b])
-            looks += [self._prep(two, n) for n in (200, 240, 280)]
+            looks += self._more_looks(img)
         out = self.s.run(None, {self.name: np.stack(looks)})[0]
         return combine([decode(p) for p in out])
+
+    def _more_looks(self, img):
+        flat, edges, rows = level(img)
+        a, c, b, middle = text_rows(rows)
+        p, q = int((b - a) * 0.06) + 1, max(1, int((b - a) * 0.03))
+        band = flat[max(0, a - p): b + p]
+        natural = band.shape[1] / len(band) * 48
+        looks = [self._prep(band)]
+        fit = lambda n: int(np.clip(n, 60, 320))
+        if middle > 0.7:                                  # one line
+            return looks + [self._prep(band, fit(natural * k)) for k in (0.8, 1.25)]
+        top, bottom = flat[max(0, a - p): c + q], flat[max(0, c - q): b + p]
+        full = side_by_side(top, bottom, same_width=True)
+        tight = side_by_side(_trim(top, edges[a:c]), _trim(bottom, edges[c:b]), same_width=False)
+        looks += [self._prep(full, n) for n in (200, 240, 280)]
+        looks += [self._prep(tight, n) for n in (180, 220, 260)]
+        return looks + [self._prep(tight, fit(tight.shape[1] * k)) for k in (0.6, 0.7, 0.8)]

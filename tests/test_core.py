@@ -167,16 +167,51 @@ def drawn_plate(lines, slope=0.0):
     m = np.float32([[1, 0, 0], [slope, 1, 0]])
     return cv2.warpAffine(img, m, (w, h + int(slope * w)), borderValue=(235, 235, 235))
 
-def test_sloped_plate_is_straightened():
-    from tvd.plate_ocr import _band, _rows, straighten
-    sloped = drawn_plate(["MH12AB1234"], 0.25); flat = straighten(sloped)
-    height = lambda im: np.subtract(*_band(_rows(im), 0.35, 0)[::-1])
-    assert height(flat) < 0.6 * height(sloped)
+def text_height(img):
+    from tvd.plate_ocr import _letter_edges
+    r = _letter_edges(img).sum(1); i = np.nonzero(r > 0.2 * r.max())[0]
+    return (i[-1] - i[0]) / img.shape[1]
+
+@pytest.mark.parametrize("slope", [0.25, -0.25])
+def test_sloped_plate_is_levelled(slope):
+    from tvd.plate_ocr import level
+    sloped = drawn_plate(["MH12AB1234"], abs(slope)); sloped = sloped if slope > 0 else sloped[:, ::-1].copy()
+    assert text_height(level(sloped)[0]) < 0.6 * text_height(sloped)
+
+@pytest.mark.parametrize("slope", [0.0, 0.2])
+def test_one_line_and_two_lines_are_told_apart(slope):
+    from tvd.plate_ocr import level, text_rows
+    middle = lambda lines: text_rows(level(drawn_plate(lines, slope))[2])[3]
+    assert middle(["MH12", "AB1234"]) < 0.5 and middle(["MH12AB1234"]) > 0.7
+
+def test_the_cut_is_between_the_two_lines():
+    from tvd.plate_ocr import HEIGHT, level, text_rows
+    a, c, b, _ = text_rows(level(drawn_plate(["MH12", "AB1234"]))[2])
+    assert a < c < b and abs(c / HEIGHT - 66 / 140) < 0.1                   # drawn with the gap near row 66 of 140
 
 def test_two_lines_are_put_next_to_each_other():
-    from tvd.plate_ocr import _rows, side_by_side
-    img = drawn_plate(["MH12", "AB1234"]); out = side_by_side(img, _rows(img))
-    assert out.shape[1] == 2 * img.shape[1] and out.shape[0] < 0.75 * img.shape[0]
+    from tvd.plate_ocr import side_by_side
+    top, bottom = np.zeros((40, 100, 3), np.uint8), np.zeros((50, 200, 3), np.uint8)
+    assert side_by_side(top, bottom, same_width=True).shape == (50, 400, 3)
+    assert side_by_side(top, bottom, same_width=False).shape == (48, 120 + 192, 3)
+
+def test_plain_picture_without_text_does_not_crash():
+    from tvd.plate_ocr import level, text_rows
+    assert text_rows(level(np.full((60, 100, 3), 128, np.uint8))[2])[3] == 1.0
+
+def unsure_first_letter(text, o):
+    p = model_output(text); steps = np.nonzero(p[:, CHARS.index("D")] > 0.3)[0]
+    first = [t for t in steps if t - steps[0] == list(steps).index(t)]
+    p[first, CHARS.index("O")] = o; p[first, CHARS.index("D")] = 0.98 - o
+    return p
+
+def test_dd_with_a_district_that_does_not_exist_is_odisha():
+    assert decode(unsure_first_letter("DD05AB1234", 0.001)).text == "OD05AB1234"
+
+def test_dd_with_a_real_district_needs_better_evidence():
+    assert decode(unsure_first_letter("DD02AB1234", 0.1)).text == "OD02AB1234"
+    sure = decode(unsure_first_letter("DD02AB1234", 0.0))
+    assert sure.text == "DD02AB1234" and sure.confidence <= 0.5
 
 def test_looks_that_disagree_lower_the_confidence():
     from tvd.plate_ocr import combine
