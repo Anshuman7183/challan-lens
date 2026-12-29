@@ -7,7 +7,7 @@ Version 2.0 (see LICENSE). It also uses the work of others, listed here.
 
 MODELS
 
-The four .onnx files are not in git. They are attached to the "models-v1" release.
+The four .onnx files are not in git. They are attached to the releases of this repository.
 
 road_users.onnx     D-FINE small, trained on COCO
                     https://github.com/Peterande/D-FINE
@@ -25,7 +25,8 @@ plate_ocr.onnx      Awiros ANPR-OCR
                     https://huggingface.co/Awiros/anpr-ocr
                     Apache License 2.0
                     Changed for this project: converted to ONNX, and denormal
-                    weights set to zero. It was not trained further.
+                    weights set to zero, and weights that can never change the output
+                    removed. It was not trained further.
 
 helmet.npz          Helmet classifier trained for this project on DINOv2 features of
                     the Bike Helmet Detection pictures listed below.
@@ -44,6 +45,10 @@ Bike Helmet Detection, by cute-face
 indian-number-plate, by zenitsu09
                     https://huggingface.co/datasets/zenitsu09/indian-number-plate
                     No licence stated. Used for testing only.
+
+license_plates, by PawanKrGunjan
+                    https://huggingface.co/datasets/PawanKrGunjan/license_plates
+                    MIT License. Used for testing only.
 
 
 LICENCE TEXT FOR plate_finder.onnx

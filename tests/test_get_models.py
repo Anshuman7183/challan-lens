@@ -79,6 +79,11 @@ def test_file_missing_on_the_server(server, tmp_path, capsys):
 def test_one_bad_file_does_not_stop_the_others(server, tmp_path):
     assert not get_all(tmp_path, server.url, {"bad.onnx": "0" * 64, **FILE}) and names(tmp_path) == ["m.onnx"]
 
+def test_every_file_comes_from_the_release_that_has_it(server, tmp_path, monkeypatch):
+    monkeypatch.setattr(gm, "RELEASES", server.url); sha = FILE["m.onnx"]
+    assert get_all(tmp_path, files={"plate_ocr.onnx": sha, "features.onnx": sha})
+    assert server.asked == ["/models-v2/plate_ocr.onnx", "/models-v1/features.onnx"]
+
 def test_the_list_has_the_four_models():
     assert sorted(FILES) == ["features.onnx", "plate_finder.onnx", "plate_ocr.onnx", "road_users.onnx"]
     assert all(len(v) == 64 for v in FILES.values())

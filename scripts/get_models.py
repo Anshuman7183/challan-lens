@@ -15,12 +15,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-RELEASE = "https://github.com/Anshuman7183/challan-lens/releases/download/models-v1"
+RELEASES = "https://github.com/Anshuman7183/challan-lens/releases/download"
+NEWER = {"plate_ocr.onnx": "models-v2"}      # every other file is still the one in models-v1
 FOLDER = Path(os.getenv("TVD_MODELS", Path(__file__).resolve().parent.parent / "models"))   # same as the app
 FILES = {      # name: SHA-256 fingerprint
     "features.onnx": "6266c3cd72db6953cecdcbfeab9422a9f783d96f1a4e296ba70ffbac43b54a18",
     "plate_finder.onnx": "888397b96d761c89db40bc9c305838e8652660f5e282c2cadebbe8d2951a77a8",
-    "plate_ocr.onnx": "17b0afe60dbb4b8cfb28dda2cd03c180bdce5225380f11579eb53310f62ed7a3",
+    "plate_ocr.onnx": "88aa1b8c532d7ee06b24ccf883197f243e075cd480e11ea3a24702eb1ef7a13b",
     "road_users.onnx": "cd8a49a945feda6d28c6304ae8ae85c2759ba1d78a5a83a22c5ce8db82ef7238",
 }
 BLOCK = 1 << 20
@@ -95,13 +96,13 @@ def get(name: str, sha: str, folder: Path, base: str, timeout: float = 30) -> st
     return "downloaded"
 
 
-def get_all(folder: Path = FOLDER, base: str = RELEASE, files: dict[str, str] = FILES) -> bool:
+def get_all(folder: Path = FOLDER, base: str | None = None, files: dict[str, str] = FILES) -> bool:
     """Checks every file. One bad file does not stop the others. True if all are correct."""
     folder.mkdir(parents=True, exist_ok=True)
     ok = True
     for name, sha in files.items():
         try:
-            print(f"{name}: {get(name, sha, folder, base)}")
+            print(f"{name}: {get(name, sha, folder, base or RELEASES + '/' + NEWER.get(name, 'models-v1'))}")
         except Problem as e:
             ok = False
             print(e)
