@@ -9,7 +9,9 @@ A portfolio project on a traffic police theme. It watches road video, finds vehi
 ## Start
 
 - Windows: install Python 3.12, then double-click `start.bat`. The page opens by itself.
-- Mac or Linux: run `./start.sh`, then open the address it prints.
+- Mac or Linux: install Python 3.12, run `./start.sh`, then open the address it prints.
+
+Python 3.12, 3.13 and 3.14 work, on Windows in the 64-bit version. Python 3.15 does not work yet, because onnxruntime 1.32.0 has no package for it. If several versions are installed, the start scripts pick one that works.
 
 The address is http://localhost:8000, or the next free port if another program uses 8000.
 
@@ -92,7 +94,7 @@ Every decision is stored with the officer's name. Each line contains a fingerpri
 
 ## Tests
 
-`pip install -r requirements.txt -r requirements-dev.txt` and then `python -m pytest tests`. GitHub runs them on Windows and Ubuntu for every push.
+`pip install -r requirements.txt -r requirements-dev.txt` and then `python -m pytest tests`. GitHub runs them on Windows and Ubuntu, with Python 3.12 and 3.14, for every push.
 
 ## Models and data
 
