@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import scripts.get_models as gm
 from scripts.get_models import FILES, get_all
 
 GOOD = bytes(range(256)) * 9000         # 2.3 MB, so it arrives in more than one block
@@ -12,17 +13,18 @@ FILE = {"m.onnx": hashlib.sha256(GOOD).hexdigest()}
 
 @pytest.fixture
 def server():
-    """Set server.body to what it should send. server.asked lists every request it got."""
+    """Set server.body to what it should send. server.asked lists every request it got.
+    server.says is a false size it announces, for the first server.breaks requests."""
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
             s = self.server; s.asked.append(self.path)
             if s.body is None:
                 return self.send_error(404)
-            self.send_response(200); self.send_header("Content-Length", str(s.says or len(s.body))); self.end_headers()
+            self.send_response(200); self.send_header("Content-Length", str(s.says if s.says and len(s.asked) <= s.breaks else len(s.body))); self.end_headers()
             self.wfile.write(s.body)
         def log_message(self, *a): pass
     s = ThreadingHTTPServer(("127.0.0.1", 0), H)
-    s.body, s.says, s.asked, s.url = GOOD, None, [], f"http://127.0.0.1:{s.server_port}"
+    s.body, s.says, s.breaks, s.asked, s.url = GOOD, None, 99, [], f"http://127.0.0.1:{s.server_port}"
     threading.Thread(target=s.serve_forever, args=(0.01,), daemon=True).start()
     yield s
     s.shutdown(); s.server_close()
@@ -58,10 +60,17 @@ def test_no_connection_is_fine_when_the_files_are_there(tmp_path):
     (tmp_path / "m.onnx").write_bytes(GOOD)
     assert get_all(tmp_path, "http://127.0.0.1:1", FILE)
 
-def test_connection_that_breaks_halfway(server, tmp_path, capsys):
+def test_connection_that_breaks_halfway(server, tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(gm, "WAIT", 0)
     server.says = len(GOOD) + 1000                                     # promises more than it sends
-    assert not get_all(tmp_path, server.url, FILE)
+    assert not get_all(tmp_path, server.url, FILE) and len(server.asked) == 3
     assert names(tmp_path) == [] and "Check the internet connection" in capsys.readouterr().out
+
+def test_connection_that_breaks_once_is_tried_again(server, tmp_path, monkeypatch):
+    monkeypatch.setattr(gm, "WAIT", 0)
+    server.says, server.breaks = len(GOOD) + 1000, 1
+    assert get_all(tmp_path, server.url, FILE) and len(server.asked) == 2
+    assert (tmp_path / "m.onnx").read_bytes() == GOOD and names(tmp_path) == ["m.onnx"]
 
 def test_file_missing_on_the_server(server, tmp_path, capsys):
     server.body = None

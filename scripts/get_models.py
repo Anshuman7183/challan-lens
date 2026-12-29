@@ -10,6 +10,7 @@ import hashlib
 import http.client
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -23,6 +24,8 @@ FILES = {      # name: SHA-256 fingerprint
     "road_users.onnx": "cd8a49a945feda6d28c6304ae8ae85c2759ba1d78a5a83a22c5ce8db82ef7238",
 }
 BLOCK = 1 << 20
+TRIES = 3           # a download that breaks off is started again
+WAIT = 2            # seconds before the next try
 
 
 class Problem(Exception):
@@ -54,6 +57,18 @@ def download(url: str, part: Path, name: str, timeout: float) -> str:
     return h.hexdigest()
 
 
+def download_patiently(url: str, part: Path, name: str, timeout: float) -> str:
+    """Like download, but starts again when the connection breaks off on the way."""
+    for n in range(1, TRIES + 1):
+        try:
+            return download(url, part, name, timeout)
+        except (ConnectionError, TimeoutError, http.client.HTTPException):
+            if n == TRIES:
+                raise
+            print(f"{name}: the connection broke off. Trying again ({n + 1} of {TRIES}).")
+            time.sleep(WAIT)
+
+
 def get(name: str, sha: str, folder: Path, base: str, timeout: float = 30) -> str:
     """Makes sure one file is there and correct. Returns 'already there' or 'downloaded'."""
     path, part = folder / name, folder / (name + ".part")
@@ -63,7 +78,7 @@ def get(name: str, sha: str, folder: Path, base: str, timeout: float = 30) -> st
         print(f"{name}: the file on this computer is damaged or out of date. Deleting it and downloading it again.")
         path.unlink()
     try:
-        got = download(f"{base}/{name}", part, name, timeout)
+        got = download_patiently(f"{base}/{name}", part, name, timeout)
         if got != sha:
             raise Problem(f"{name}: the downloaded file is not the expected one, so it was deleted.\n"
                           f"  expected {sha}\n  received {got}")

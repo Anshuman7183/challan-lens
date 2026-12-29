@@ -7,10 +7,10 @@ Last updated on 29 December 2026.
 Done:
 
 - Version 0.2 is in git, with an Apache-2.0 licence and a `NOTICE` for the reused models and pictures.
-- `scripts/get_models.py` downloads the four big models from the `models-v1` release and checks their fingerprints. `start.bat` and `start.sh` run it first.
+- `scripts/get_models.py` downloads the four big models from the `models-v1` release and checks their fingerprints. A download that breaks off is tried again, up to 3 times. `start.bat` and `start.sh` run it first.
 - `start.bat` works when port 8000 is already in use, and opens the page only when the server answers.
 - `training-scripts` take their paths from the command line.
-- 55 tests: the 43 of version 0.2, 10 for the model download, 2 for the start. Three number plates in the old tests were replaced with invented ones.
+- 56 tests: the 43 of version 0.2, 11 for the model download, 2 for the start. Three number plates in the old tests were replaced with invented ones.
 - GitHub runs the tests on Windows and Ubuntu with Python 3.12 for every push.
 - `docs/HOW-IT-WORKS.md` explains every step.
 
