@@ -11,3 +11,9 @@ data/
 
 # Too big for git. scripts/get_models.py downloads them from the GitHub release.
 models/*.onnx
+
+# The finished website, its downloads and its test tools. scripts/build_site.py makes them again.
+_site/
+_downloads/
+node_modules/
+test-results/
