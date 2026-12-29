@@ -31,10 +31,42 @@ plate_ocr.onnx      Awiros ANPR-OCR
 helmet.npz          Helmet classifier trained for this project on DINOv2 features of
                     the Bike Helmet Detection pictures listed below.
 
+The release web-models-v1 has the same four .onnx models for the online demo.
+They keep their licences. Changed for this project: the weights are stored in
+8 bits and turned back into 32-bit numbers when a model loads
+(training-scripts/shrink_weights.py). web/helmet.json holds the numbers of
+helmet.npz in a form a browser can read.
+
+
+OTHER SOFTWARE IN THE ONLINE DEMO
+
+onnxruntime-web 1.31.1, by Microsoft
+                    https://github.com/microsoft/onnxruntime
+                    MIT License, full text at the end of this file
+                    Not in git. It is copied into the website from npm.
+
 
 PICTURES
 
-No pictures are included in this repository.
+Three sample pictures are included in web/samples. No face can be seen in them,
+and no real number plate can be read.
+
+no-helmet.jpg, weak-camera.jpg
+                    "This Is why I love India" by Fionn Kidney
+                    https://www.flickr.com/photos/fyunkie/944613954
+                    Creative Commons Attribution 2.0 (CC BY 2.0)
+                    https://creativecommons.org/licenses/by/2.0/
+                    Changed: the number plate was replaced with an invented one.
+                    weak-camera.jpg was also made smaller and blurred.
+
+helmets-on.jpg      "Indonesian Uber on motorcycles" by Jason Graham
+                    https://www.flickr.com/photos/jasongraham99/21526832745
+                    Creative Commons Attribution 2.0 (CC BY 2.0), as listed in
+                    Google's Open Images dataset
+                    https://creativecommons.org/licenses/by/2.0/
+                    Changed: cropped, and the number plates were made unreadable.
+
+The pictures used for training and testing are not included:
 
 Bike Helmet Detection, by cute-face
                     https://huggingface.co/datasets/cute-face/bike-helmet-dataset
@@ -51,11 +83,12 @@ license_plates, by PawanKrGunjan
                     MIT License. Used for testing only.
 
 
-LICENCE TEXT FOR plate_finder.onnx
+LICENCE TEXT FOR plate_finder.onnx AND onnxruntime-web
 
 MIT License
 
-Copyright (c) 2024 ankandrew
+plate_finder.onnx:   Copyright (c) 2024 ankandrew
+onnxruntime-web:     Copyright (c) Microsoft Corporation
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
