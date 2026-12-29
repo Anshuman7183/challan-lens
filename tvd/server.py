@@ -1,6 +1,6 @@
 """The police review screen: python -m tvd.server"""
 from __future__ import annotations
-import asyncio, base64, csv, io, json, os, queue, secrets, threading, time, uuid
+import asyncio, base64, csv, io, json, os, queue, secrets, socket, sys, threading, time, uuid, webbrowser
 from contextlib import asynccontextmanager
 from pathlib import Path
 import cv2
@@ -322,13 +322,43 @@ def health():
     return JSONResponse({"history_intact": store.history_ok()})
 
 
+def free_port(host, first=8000):
+    """The first port from 8000 on that no other program is using."""
+    for port in range(first, first + 50):
+        with socket.socket() as s:
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):       # else Windows may share a port that is taken
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            try:
+                s.bind((host, port))
+                return port
+            except OSError:
+                continue
+    raise SystemExit(f"No free port found between {first} and {first + 49}. Close another program and try again.")
+
+
+def open_when_ready(server, address):
+    while not server.started:
+        time.sleep(0.1)
+    webbrowser.open(address)
+
+
 def main():
     import uvicorn
     host = os.getenv("TVD_HOST", "127.0.0.1")
     if host != "127.0.0.1" and not users():
         raise SystemExit("Set TVD_USERS (name:password) before opening the app to other computers.")
-    print(f"Open http://localhost:{os.getenv('PORT', '8000')}")
-    uvicorn.run(app, host=host, port=int(os.getenv("PORT", "8000")), log_level="warning")
+    port = int(os.getenv("PORT") or free_port(host))
+    address = f"http://localhost:{port}"
+    print(f"Open {address}", flush=True)
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))
+    if "--open" in sys.argv:                                 # start.bat: show the page once it can answer
+        threading.Thread(target=open_when_ready, args=(server, address), daemon=True).start()
+    try:
+        server.run()
+    except KeyboardInterrupt:
+        pass
+    if not server.started:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
