@@ -100,7 +100,16 @@ Every decision is stored with the officer's name. Each line contains a fingerpri
 
 D-FINE (Apache-2.0), DINOv2 (Apache-2.0), open-image-models plate detector (MIT), Awiros ANPR-OCR (Apache-2.0, converted to ONNX, denormal weights set to zero). Helmet classifier trained on the Bike Helmet Detection pictures by cute-face on Hugging Face (CC BY 4.0). Plate test pictures: zenitsu09/indian-number-plate on Hugging Face, no licence stated, used for testing only and not included here.
 
-`training-scripts` holds the scripts used to train and test the models. Their fixed folder paths were later replaced with command line arguments, and they are not tested after the path change.
+## Training scripts
+
+`training-scripts` holds the scripts used to train and test the models. A reviewer ran them on Linux with Python 3.13, from the public code at commit b874034:
+
+- **Plate model:** `export_ocr.py` and `flush_denormals.py` produce the plate model again, with the same SHA-256 as the released file. The step between them, from Paddle to ONNX, uses the separate tool [paddle2onnx](https://github.com/PaddlePaddle/Paddle2ONNX). No script here covers that step.
+- **Helmet classifier:** `cache_det.py`, `helmet_train.py`, `fit_helmet.py` and `helmet_aug.py` run to the end. On clear heads the helmet check gives 92.5% precision and 79% recall in this run. The table above says 93% and 80%. The runs differ slightly because the blurred copies are made in a random order.
+- **Plate reader test:** `bench2.py` gives 88.8% exact on 1,595 plates, the same as the table above.
+- **Plate reader comparison:** `bench_ocr.py` gives 80.6% exact for the Awiros reader alone and 29.8% for the general fast-plate-ocr model, on 1,596 pictures.
+
+They cannot run on the author's Windows laptop, because Smart App Control blocks a part of numpy that they need. The app does not need that part.
 
 ## Licence
 
