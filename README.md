@@ -1,13 +1,17 @@
 # Traffic violation review
 
+[![tests](https://github.com/Anshuman7183/traffic-violation-review/actions/workflows/tests.yml/badge.svg)](https://github.com/Anshuman7183/traffic-violation-review/actions/workflows/tests.yml)
+
 A portfolio project on a traffic police theme. It watches road video, finds vehicles that break a rule, reads their Indian number plate and shows an alert to a traffic officer. The officer confirms or rejects it. Nothing is sent to a vehicle owner by itself.
 
 ## Start
 
-- Windows: install Python 3.12, then double-click `start.bat`.
-- Mac or Linux: run `./start.sh`.
+- Windows: install Python 3.12, then double-click `start.bat`. The page opens by itself.
+- Mac or Linux: run `./start.sh`, then open the address it prints.
 
-Open http://localhost:8000. The first start installs packages and needs internet. After that it works offline.
+The address is http://localhost:8000, or the next free port if another program uses 8000.
+
+The first start needs internet. It installs the packages and downloads the four model files (213 MB) from the [models-v1 release](https://github.com/Anshuman7183/traffic-violation-review/releases/tag/models-v1). Every file is checked against its SHA-256 fingerprint. After that the app works offline.
 
 1. Open **Cameras**, choose a picture or video from the camera, and mark the stop line, the signal light and the traffic direction.
 2. Press **Check a photo or video**, choose the file and the camera.
@@ -27,6 +31,8 @@ A live camera can be started from **Cameras** with its `rtsp://` address, after 
 In video, a rule must be broken in several frames before an alert is made.
 
 ## How it works
+
+In short. [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) explains each step and why it was done that way.
 
 1. **D-FINE small** finds people, two-wheelers, cars, buses and trucks.
 2. People are matched to the two-wheeler they sit on. Vehicles are followed from frame to frame.
@@ -57,6 +63,7 @@ The plate model's authors trained on public pictures, so some of the test plates
 - A turn that is allowed on red (free left) is still reported. The officer rejects it.
 - Plates need to be about 100 pixels wide. A wide junction camera is often not enough, so use a second, zoomed camera for plates.
 - On a 4-core computer without a graphics card, a 31 second 2568x1440 video takes about 80 seconds. A live camera is checked at about 2 frames a second.
+- On a Windows laptop with an Intel Core Ultra 5 225H, one 494x520 photo takes 1.2 to 1.7 seconds. The first one takes 4.4 seconds because the models load.
 - The live camera part was tested with a simulated camera only.
 - Speeding is not checked. It needs a calibrated and certified speed device.
 
@@ -75,6 +82,7 @@ The plate model's authors trained on public pictures, so some of the test plates
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Sends each alert with a picture to a Telegram chat. Telegram stores what it receives, so get approval first |
 | `ALERT_WEBHOOK_URL` | Sends each alert as JSON to another system |
 | `TVD_KEEP_DAYS` | Days to keep unconfirmed alerts, 30 if not set |
+| `PORT` | Use exactly this port |
 
 ## History
 
@@ -82,10 +90,14 @@ Every decision is stored with the officer's name. Each line contains a fingerpri
 
 ## Tests
 
-`pip install pytest httpx` and then `python -m pytest tests`
+`pip install -r requirements.txt -r requirements-dev.txt` and then `python -m pytest tests`. GitHub runs them on Windows and Ubuntu for every push.
 
 ## Models and data
 
 D-FINE (Apache-2.0), DINOv2 (Apache-2.0), open-image-models plate detector (MIT), Awiros ANPR-OCR (Apache-2.0, converted to ONNX, denormal weights set to zero). Helmet classifier trained on the Bike Helmet Detection pictures by cute-face on Hugging Face (CC BY 4.0). Plate test pictures: zenitsu09/indian-number-plate on Hugging Face, no licence stated, used for testing only and not included here.
 
-`training-scripts` holds the scripts used to train and test the models, as they were run. Their folder paths need changing before they run elsewhere.
+`training-scripts` holds the scripts used to train and test the models. Their fixed folder paths were later replaced with command line arguments, and they are not tested after the path change.
+
+## Licence
+
+Apache-2.0, see [LICENSE](LICENSE). The reused models and pictures are listed with their own licences in [NOTICE](NOTICE). What is done and not tested is in [docs/PROGRESS.md](docs/PROGRESS.md).
