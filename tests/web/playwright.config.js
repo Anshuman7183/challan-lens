@@ -20,5 +20,5 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, grep: /@every-browser/ },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, grep: /@every-browser/ },
   ],
-  webServer: live ? undefined : { command: "python -m http.server 4173 --directory ../../_site", url: "http://localhost:4173/", reuseExistingServer: !process.env.CI, stderr: "ignore" },
+  webServer: live ? undefined : { command: "node serve.js ../../_site 4173", url: "http://localhost:4173/", reuseExistingServer: !process.env.CI, stderr: "ignore" },
 });

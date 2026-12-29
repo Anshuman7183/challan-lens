@@ -1,7 +1,7 @@
 """Puts the website of the online demo together in the folder _site.
 
     python scripts/build_site.py
-    python -m http.server --directory _site
+    node tests/web/serve.js _site 4173          (then open http://localhost:4173)
 
 It copies the web folder and downloads the four web models from this project's release web-models-v1 and
 onnxruntime-web from npm. Every download must have the expected SHA-256 fingerprint. The big files are packed with

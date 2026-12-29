@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The page and its worker may only talk to this site. So a photo can't be sent anywhere. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; img-src 'self' blob:; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' blob:; style-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Challan Lens: online demo</title>
 <meta name="description" content="Finds riders without a helmet in a photo and reads their Indian number plate. Runs in your browser. The photo never leaves your device.">
@@ -11,6 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
+<script src="loaded.js" defer></script>
 </head>
 <body>
 <header>
@@ -24,6 +25,7 @@
 <main class="wrap">
   <section aria-labelledby="h-try">
     <h2 id="h-try">Click a photo to check it</h2>
+    <p class="note bad" id="incomplete" role="alert" hidden><b>This page did not load completely.</b> Reload it. If that does not help, update your browser.</p>
     <div class="samples">
       <button type="button" class="sample" data-photo="samples/no-helmet.jpg"><img src="samples/no-helmet.jpg" alt="" width="1024" height="768"><b>No helmet</b><span>A clear photo</span></button>
       <button type="button" class="sample" data-photo="samples/weak-camera.jpg"><img src="samples/weak-camera.jpg" alt="" width="480" height="360"><b>Weak camera</b><span>The same photo, small and blurred</span></button>

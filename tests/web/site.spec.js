@@ -156,6 +156,15 @@ test("clear messages when something is wrong", async ({ page, context }) => {
   await expect(cards(page)).toContainText("No vehicle found");
 });
 
+test("a page that did not load completely says so", async ({ page, context }) => {
+  await context.route("**/plate_ocr.js", r => r.abort());
+  await page.goto("./");
+  await expect(page.locator("#incomplete")).toContainText("This page did not load completely.");
+  await context.unroute("**/plate_ocr.js");
+  await page.reload();
+  await expect(page.locator("#incomplete")).toBeHidden();
+});
+
 test("everything works with the keyboard only", async ({ page }) => {
   await page.goto("./");
   const focused = () => page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.id);
