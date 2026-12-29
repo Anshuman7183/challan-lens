@@ -45,7 +45,8 @@ Done on the laptop:
 
 - The new model is in the `models-v2` release. `scripts/get_models.py` replaced only that file.
 - The old and the new model gave the same output on 60 drawn plates and 10 pictures of noise. The largest difference was 0.0002.
-- 71 tests, up from 62.
+- 71 tests, up from 62. They pass on GitHub on Windows and Ubuntu with Python 3.12 and 3.14.
+- Tried like a new user at commit 48ad20e: a fresh clone, then only `start.bat`. All four models were downloaded with the right fingerprints, and the page opened after 61 seconds. The Python packages were already in pip's cache.
 
 ### A mistake found before publishing
 
