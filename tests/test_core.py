@@ -213,6 +213,11 @@ def test_dd_with_a_real_district_needs_better_evidence():
     sure = decode(unsure_first_letter("DD02AB1234", 0.0))
     assert sure.text == "DD02AB1234" and sure.confidence <= 0.5
 
+def test_dd_with_a_one_digit_district():
+    for t in ("DD3A1234", "DD3AB1234"):                                     # district 3 exists, so this is not Odisha
+        r = decode(model_output(t)); assert r.text == t and r.confidence <= 0.5
+    assert decode(model_output("DD5AB1234")).text == "OD5AB1234"            # district 5 does not
+
 def test_looks_that_disagree_lower_the_confidence():
     from tvd.plate_ocr import combine
     a, b = PlateRead("MH12AB1234", .9, True, ""), PlateRead("MH12AB1284", .9, True, "")

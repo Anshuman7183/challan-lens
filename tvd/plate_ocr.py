@@ -151,7 +151,8 @@ def odisha_or_daman(p: np.ndarray, district: str) -> np.ndarray:
 def decode(p: np.ndarray, skip: float = 1.0) -> PlateRead:
     r = _decode(p, skip)
     if r.text.startswith("DD") and r.valid:
-        r = _decode(odisha_or_daman(p, r.text[2:4]), skip)
+        district = re.match(r"DD(\d{1,2})[A-Z]{0,3}\d{4}$", r.text).group(1)      # older plates may have one digit
+        r = _decode(odisha_or_daman(p, district.zfill(2)), skip)
         if r.text.startswith("DD"):                       # in the tests every such reading was really OD
             r.confidence = min(r.confidence, 0.5)
     return r
