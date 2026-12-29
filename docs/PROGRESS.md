@@ -13,6 +13,7 @@ Done:
 - 56 tests: the 43 of version 0.2, 11 for the model download, 2 for the start. Three number plates in the old tests were replaced with invented ones.
 - GitHub runs the tests on Windows and Ubuntu with Python 3.12 for every push.
 - `docs/HOW-IT-WORKS.md` explains every step.
+- Tried like a new user: a fresh clone in a new folder, then only `start.bat`. The first try stopped because the connection dropped during a model download, which is why broken downloads are now tried again. The second try, from zero, downloaded all four models and opened the page 90 seconds after the start. The Python packages were already in pip's cache, so a first install on a new computer takes longer.
 
 Measured on a Windows 11 laptop (Intel Core Ultra 5 225H, 16 GB, Python 3.12.10):
 
