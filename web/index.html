@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The page and its worker may only talk to this site. So a photo can't be sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; img-src 'self' blob:; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challan Lens: online demo</title>
+<meta name="description" content="Finds riders without a helmet in a photo and reads their Indian number plate. Runs in your browser. The photo never leaves your device.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 class="plate"><i aria-hidden="true">IND</i><span>Challan Lens</span></h1>
+    <p class="lead">Finds riders without a helmet in a photo and reads their number plate. A person confirms every alert.</p>
+    <a class="code" href="https://github.com/Anshuman7183/challan-lens">Code on GitHub</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="h-try">
+    <h2 id="h-try">Click a photo to check it</h2>
+    <div class="samples">
+      <button type="button" class="sample" data-photo="samples/no-helmet.jpg"><img src="samples/no-helmet.jpg" alt="" width="1024" height="768"><b>No helmet</b><span>A clear photo</span></button>
+      <button type="button" class="sample" data-photo="samples/weak-camera.jpg"><img src="samples/weak-camera.jpg" alt="" width="480" height="360"><b>Weak camera</b><span>The same photo, small and blurred</span></button>
+      <button type="button" class="sample" data-photo="samples/helmets-on.jpg"><img src="samples/helmets-on.jpg" alt="" width="624" height="874"><b>Helmets on</b><span>Nothing to report here</span></button>
+    </div>
+    <div class="own">
+      <input type="file" id="file" accept="image/*"><label for="file" class="button">Check your own photo</label>
+      <input type="file" id="camera" accept="image/*" capture="environment"><label for="camera" class="button phone">Take a photo</label>
+      <span class="drop">or drop one anywhere on this page</span>
+    </div>
+    <p class="small">Your photo never leaves your device. The check runs in your browser. The first check downloads <span id="size">about 37 MB</span>, and then your browser keeps it.</p>
+    <p class="note"><b>This is a student project, not a police service.</b> It makes mistakes, so a person must check every alert.</p>
+    <noscript><p class="note bad">This demo needs JavaScript. Please switch it on for this page.</p></noscript>
+  </section>
+
+  <section id="check" aria-labelledby="h-result" hidden>
+    <h2 id="h-result" tabindex="-1">Checking the photo</h2>
+    <div class="look">
+      <figure>
+        <div id="photo"><canvas id="canvas" role="img" aria-label="The photo that is being checked"></canvas><div id="marks" aria-hidden="true"></div></div>
+        <figcaption>
+          <span id="caption"></span>
+          <label id="faces" hidden><input type="checkbox" role="switch" id="show-faces"> Show faces</label>
+        </figcaption>
+      </figure>
+      <div id="side">
+        <div id="working">
+          <p id="step" role="status"></p>
+          <progress id="bar" aria-label="Download" hidden></progress>
+          <p id="mb" class="small" hidden></p>
+        </div>
+        <div id="cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">How it works</h2>
+    <ol class="steps">
+      <li><div><b>Find vehicles and people.</b> D-FINE small, a ready-made model.</div><span class="time" data-step="vehicles"></span></li>
+      <li><div><b>Put riders on their two-wheeler.</b> Rules of position: head above the bike, feet at the bike.</div><span class="time" data-step="riders"></span></li>
+      <li><div><b>Check each head for a helmet.</b> DINOv2 small, plus a small classifier that I trained for this project.</div><span class="time" data-step="helmets"></span></li>
+      <li><div><b>Find the number plate.</b> YOLOv9 tiny. Only after a rule was broken.</div><span class="time" data-step="find plate"></span></li>
+      <li><div><b>Read the number plate.</b> Awiros ANPR-OCR, plus my search for the most likely number that is also a legal Indian one.</div><span class="time" data-step="read plate"></span></li>
+    </ol>
+    <p class="small" id="times">After a check, you see here how long each step took on your device.</p>
+  </section>
+
+  <section aria-labelledby="h-good">
+    <h2 id="h-good">How good is it?</h2>
+    <table>
+      <thead><tr><th scope="col">Part</th><th scope="col">Result</th><th scope="col">Tested on</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Helmet, clear head</th><td>93% of “no helmet” calls are right. 80% of the bare heads are found.</td><td>1,429 heads</td></tr>
+        <tr><th scope="row">One-line plates</th><td>94% exactly right</td><td>152 plates</td></tr>
+        <tr><th scope="row">Two-line plates</th><td>84% exactly right</td><td>142 plates, mostly on trucks and vans</td></tr>
+        <tr><th scope="row">More than two riders</th><td>16 right</td><td>24 photos</td></tr>
+      </tbody>
+    </table>
+    <p class="small">These numbers are from the full app, which I run on a computer. This page uses smaller copies of its models. They gave the same “no helmet” answer for 178 of 180 photos, and the same plate score. Expect less on two-wheelers and on your own photos. <a href="https://github.com/Anshuman7183/challan-lens#how-good-is-it">All numbers and limits</a></p>
+    <p>A photo can only show helmets and the number of riders. Crossing on red and driving on the wrong side need a video. The <a href="https://github.com/Anshuman7183/challan-lens">full app</a> checks those too.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap small">
+    <p><b>Photos.</b> “No helmet” and “Weak camera”: <a href="https://www.flickr.com/photos/fyunkie/944613954">This Is why I love India</a> by Fionn Kidney, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. The number plate was replaced with an invented one, and for “Weak camera” the photo was made smaller and blurred. “Helmets on”: <a href="https://www.flickr.com/photos/jasongraham99/21526832745">Indonesian Uber on motorcycles</a> by Jason Graham, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, cropped, with the number plates made unreadable.</p>
+    <p><b>Code.</b> Apache-2.0, by Anshuman Nayak. The models and their licences are listed in the <a href="NOTICE.txt">notice</a>.</p>
+  </div>
+</footer>
+<div id="drop" hidden>Drop the photo to check it</div>
+</body>
+</html>

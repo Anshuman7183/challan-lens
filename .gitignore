@@ -14,6 +14,7 @@ models/*.onnx
 
 # The finished website, its downloads and its test tools. scripts/build_site.py makes them again.
 _site/
+_site-tests/
 _downloads/
 node_modules/
 test-results/

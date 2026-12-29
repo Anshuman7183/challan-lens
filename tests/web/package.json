@@ -1,0 +1,14 @@
+{
+  "name": "challan-lens-web-tests",
+  "private": true,
+  "type": "module",
+  "description": "Opens the finished website in a real browser. The other tests in this folder need no packages.",
+  "scripts": {
+    "test": "node --test \"*.test.js\"",
+    "site": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}
