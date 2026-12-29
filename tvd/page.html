@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Traffic violation review</title>
+<title>Challan Lens</title>
 <style>
 :root{--bg:#eef1f0;--panel:#fff;--ink:#17211f;--soft:#5a6865;--line:#d3dad8;--act:#0b5d4e;--act-ink:#fff;--sel:#dfece8;--warn:#a34700;--warn-bg:#fdeedd;--bad:#a3261f;--ok:#0b5d4e;--r:8px}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1514;--panel:#18211f;--ink:#e8eeec;--soft:#9dacaa;--line:#2c3936;--act:#5cc4ab;--act-ink:#06201a;--sel:#20342f;--warn:#ffb468;--warn-bg:#3a2712;--bad:#ff8f86;--ok:#5cc4ab}}
@@ -48,7 +48,7 @@ fieldset{border:1px solid var(--line);border-radius:var(--r);display:grid;grid-t
 @media(max-width:1050px){.look{grid-template-columns:1fr}}
 @media(max-width:760px){body{height:auto}main{grid-template-columns:1fr}aside{border-right:0}#list{max-height:42vh}.two,fieldset{grid-template-columns:1fr}#detail{padding:16px}}
 </style></head><body>
-<header><h1>Traffic violation review</h1><span id="net" role="status"></span>
+<header><h1>Challan Lens</h1><span id="net" role="status"></span>
 <button id="bCam">Cameras</button><a id="exp" href="/api/export.csv" download hidden><button tabindex="-1">Download confirmed list</button></a><button class="main" id="bCheck">Check a photo or video</button></header>
 <main><aside><div class="tabs" role="tablist"></div><div id="jobs"></div><ul id="list"></ul></aside><section id="detail" aria-live="polite"></section></main>
 
@@ -102,8 +102,8 @@ function putJob(j){const i=S.jobs.findIndex(x=>x.id==j.id);if(i<0)S.jobs.push(j)
 async function load(){S=await(await api('/api/state')).json();draw();jobsDraw()}
 const net=(t,off)=>{$('#net').textContent=t;$('#net').className=off?'off':''};
 const ev=new EventSource('/api/events');ev.onopen=()=>{net(S.user?`Signed in as ${S.user}`:'');load().then(()=>net(S.user!='officer'?`Signed in as ${S.user}`:'')).catch(e=>net(e.message,1))};ev.onerror=()=>net('Connection lost. New alerts are not arriving. Trying again.',1);
-ev.addEventListener('alert',e=>{const a=JSON.parse(e.data);const fresh=!S.alerts.some(x=>x.id==a.id);put(a);if(fresh){document.title=`(${S.alerts.filter(x=>x.status=='new').length}) Traffic violation review`}});
-ev.addEventListener('job',e=>putJob(JSON.parse(e.data)));addEventListener('focus',()=>document.title='Traffic violation review');
+ev.addEventListener('alert',e=>{const a=JSON.parse(e.data);const fresh=!S.alerts.some(x=>x.id==a.id);put(a);if(fresh){document.title=`(${S.alerts.filter(x=>x.status=='new').length}) Challan Lens`}});
+ev.addEventListener('job',e=>putJob(JSON.parse(e.data)));addEventListener('focus',()=>document.title='Challan Lens');
 const camOpts=(s,first)=>s.replaceChildren(el('option',{value:'',textContent:first}),...S.cameras.map(c=>el('option',{value:c.id,textContent:c.name})));
 $('#bCheck').onclick=()=>{camOpts($('#cCam'),'No camera setup');$('#cErr').hidden=true;$('#dCheck').showModal()};
 $('#cGo').onclick=async()=>{const f=$('#cFile').files[0],E=$('#cErr');E.hidden=true;if(!f){E.textContent='Choose a file first.';E.hidden=false;return}const b=new FormData;b.append('file',f);if($('#cCam').value)b.append('camera',$('#cCam').value);$('#cGo').disabled=true;$('#cGo').textContent='Uploading';

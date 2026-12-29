@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-RELEASE = "https://github.com/Anshuman7183/traffic-violation-review/releases/download/models-v1"
+RELEASE = "https://github.com/Anshuman7183/challan-lens/releases/download/models-v1"
 FOLDER = Path(os.getenv("TVD_MODELS", Path(__file__).resolve().parent.parent / "models"))   # same as the app
 FILES = {      # name: SHA-256 fingerprint
     "features.onnx": "6266c3cd72db6953cecdcbfeab9422a9f783d96f1a4e296ba70ffbac43b54a18",

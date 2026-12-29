@@ -1,6 +1,8 @@
-# Traffic violation review
+# Challan Lens
 
-[![tests](https://github.com/Anshuman7183/traffic-violation-review/actions/workflows/tests.yml/badge.svg)](https://github.com/Anshuman7183/traffic-violation-review/actions/workflows/tests.yml)
+[![tests](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml/badge.svg)](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml)
+
+Challan is the Indian word for a traffic fine. Challan Lens watches road video, finds vehicles that break a rule and reads their number plate. A person confirms every alert. It is a portfolio project and does not issue real fines.
 
 A portfolio project on a traffic police theme. It watches road video, finds vehicles that break a rule, reads their Indian number plate and shows an alert to a traffic officer. The officer confirms or rejects it. Nothing is sent to a vehicle owner by itself.
 
@@ -11,7 +13,7 @@ A portfolio project on a traffic police theme. It watches road video, finds vehi
 
 The address is http://localhost:8000, or the next free port if another program uses 8000.
 
-The first start needs internet. It installs the packages and downloads the four model files (213 MB) from the [models-v1 release](https://github.com/Anshuman7183/traffic-violation-review/releases/tag/models-v1). Every file is checked against its SHA-256 fingerprint. After that the app works offline.
+The first start needs internet. It installs the packages and downloads the four model files (213 MB) from the [models-v1 release](https://github.com/Anshuman7183/challan-lens/releases/tag/models-v1). Every file is checked against its SHA-256 fingerprint. After that the app works offline.
 
 1. Open **Cameras**, choose a picture or video from the camera, and mark the stop line, the signal light and the traffic direction.
 2. Press **Check a photo or video**, choose the file and the camera.

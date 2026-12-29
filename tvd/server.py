@@ -123,7 +123,7 @@ async def guard(req: Request, nxt):
         except ValueError:
             pass
         if not name:
-            return Response("Sign in to continue.", 401, {"WWW-Authenticate": 'Basic realm="Traffic review"'})
+            return Response("Sign in to continue.", 401, {"WWW-Authenticate": 'Basic realm="Challan Lens"'})
         req.state.user = name
     else:
         if req.client and req.client.host not in ("127.0.0.1", "::1", "testclient"):
