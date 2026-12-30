@@ -6,7 +6,7 @@ Challan Lens finds riders without a helmet, reads their Indian number plate, and
 
 **Try it in your browser: https://anshuman7183.github.io/challan-lens/**
 
-[![The online demo: a click on a photo, an alert with the number plate, a click on Confirm, then a photo with helmets and no alert](docs/demo.gif)](https://anshuman7183.github.io/challan-lens/)
+[![The online demo: a click on the main button, an alert with the number plate, a click on Confirm, then a photo with helmets and no alert](docs/demo.gif)](https://anshuman7183.github.io/challan-lens/)
 
 *The live page, waiting time cut. The first check also downloads 37 MB. Photos: "This Is why I love India" by Fionn Kidney, number plate replaced with an invented one, and "Indonesian Uber on motorcycles" by Jason Graham, cropped, number plates made unreadable. Both [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), details in [NOTICE](NOTICE).*
 

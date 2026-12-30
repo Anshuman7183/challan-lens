@@ -192,6 +192,21 @@ Done on the laptop:
 - The app, the models and the code of the demo page did not change, only three sentences on the page.
 - 82 Python, 25 JavaScript and 13 browser tests pass on the laptop.
 
+## New design of the demo page
+
+Done on the laptop:
+
+- The page starts with a real result: the sample photo with its red boxes and the plate. After a click, the real check opens in the same place. On a phone of 360 x 740 pixels, the photo, the plate, Confirm and Reject fit on one screen.
+- While it works, the page shows the running step and how many MB are loaded. One line says what the visitor should do next.
+- "How it works" is five pictures. "How good is it?" is four milestones, one of them with the weak result: 27 of 40, a third is missed. Details and the full table open with a click.
+- The detection files did not change. The page files grew by about 17 KB.
+- 20 browser tests, up from 13. One of them also runs in Firefox and WebKit, so there are 22 runs. One old test got a new selector, because the main button starts the same sample. No test was removed.
+- All eight mixes of the old and new `index.html`, `style.css` and `app.js` were tried. All gave the right answers. The new page with both old files scrolls sideways on a phone.
+- `docs/demo.gif` was recorded again from the live page: 18 seconds, 902 x 615 pixels, 0.6 MB. This replaces the picture from stage 5.
+- The live page was checked in a new private window, phone size and dark: the three samples and a photo without a two-wheeler. All answers were right.
+
+Mistakes found on the way: after a check, the page had no main title for screen readers, and the label of the logo did not match its text. The accessibility test found both, and the page was corrected.
+
 ## Not tested
 
 - The online demo on a real phone. Only a phone-sized window and WebKit on Linux were used. A phone with little memory may not manage it.
@@ -206,4 +221,4 @@ Done on the laptop:
 
 ## Next
 
-- Nothing is planned. Stage 5 was the last planned stage.
+- Nothing is planned.
