@@ -37,7 +37,7 @@ test("the three samples give the same answer as the Python app @every-browser", 
     console.log(name, JSON.stringify(got.alerts.map(a => [a.rule, a.chance.toFixed(4), a.plate, a.plate_conf.toFixed(4)])), "Python",
       JSON.stringify(python[name].alerts.map(a => [a.rule, a.chance.toFixed(4), a.plate, a.plate_conf.toFixed(4)])));
     same(got, python[name]);
-    await page.locator(`[data-photo="samples/${name}.jpg"]`).click();
+    await page.locator(`.samples [data-photo="samples/${name}.jpg"]`).click();
     await expect(cards(page).getByRole("heading")).toHaveText(title);
   }
   expect(python["no-helmet"].alerts[0].plate).toBe("TN00CL1234");
@@ -219,5 +219,98 @@ for (const scheme of ["light", "dark"]) {
     await sample(page, "Helmets on").click();
     await expect(cards(page).getByRole("heading")).toHaveText("All good, no broken rule found");
     await check();
+  });
+}
+
+test("the main button shows a result where the visitor is looking, and says what to do next", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("./");
+  const main = page.getByRole("button", { name: "Try it with a sample photo" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(main).toBeInViewport();
+  await expect(page.locator(".example .plate")).toBeInViewport();
+  await main.click();
+  await expect(page.locator("#h-result")).toHaveText("1 alert to review");
+  await expect(page.locator("#intro")).toBeHidden();
+  for (const part of ["#h-result", "#next", "#canvas", "#cards .plate"]) await expect(page.locator(part)).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Confirm" })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#next")).toHaveText("Your turn: compare the plate with the picture, then confirm or reject.");
+  await page.getByRole("button", { name: "Reject" }).click();
+  await expect(page.locator("#next")).toContainText("Pick another photo below");
+  await expect(page.locator('[data-step="read plate"]')).toHaveText(/^[\d.]+ s$|^under 0.01 s$/);
+});
+
+test("the first visit shows how much is loaded, and which step is running", async ({ page, context }) => {
+  let go;
+  const wait = new Promise(done => go = done);
+  await context.route("**/big/features*", async r => { await wait; await r.continue(); });
+  await page.goto("./");
+  await sample(page, "No helmet").click();
+  await expect(page.locator("#mb")).toHaveText(/^[\d.]+ of [\d.]+ MB loaded\. Only the first time\.$/);
+  await expect(page.locator("#step")).toHaveText("Getting ready");
+  await expect(page.locator(".road li")).toHaveCount(4);
+  // Every step that runs must be written on the page while it runs.
+  await page.evaluate(() => { window.said = new Set(); new MutationObserver(() => window.said.add(document.querySelector(".road .now")?.textContent)).observe(document.querySelector("#working"), { subtree: true, childList: true, attributes: true }); });
+  go();
+  await expect(cards(page)).toHaveCount(1);
+  const said = await page.evaluate(() => [...window.said].filter(Boolean));
+  expect(said).toEqual(expect.arrayContaining(["Finding vehicles and people", "Looking for a helmet on each head", "Reading the plate, only if a rule is broken"]));
+  await expect(page.locator("#working")).toBeHidden();
+});
+
+test("two alerts in one photo, each with its own answer", async ({ page }) => {
+  await page.goto("./");
+  const both = await page.evaluate(async () => {
+    const load = async n => createImageBitmap(await (await fetch(`samples/${n}.jpg`)).blob()), c = document.createElement("canvas");
+    [c.width, c.height] = [2048, 768];
+    c.getContext("2d").drawImage(await load("no-helmet"), 0, 0);
+    c.getContext("2d").drawImage(await load("weak-camera"), 1024, 0, 1024, 768);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await choose(page, "two.png", Buffer.from(both, "base64"), "image/png");
+  await expect(page.locator("#h-result")).toHaveText("2 alerts to review");
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.locator("#next")).toHaveText("Your turn: check each alert, then confirm or reject it.");
+  await cards(page).nth(0).getByRole("button", { name: "Reject" }).click();
+  await expect(page.locator("#next")).toHaveText("Thank you. 1 more to check.");
+  await cards(page).nth(1).getByRole("button", { name: "Reject" }).click();
+  await expect(page.locator("#next")).toContainText("Pick another photo below");
+});
+
+test("an older index.html with the new code still gives the right answer", async ({ page, context }) => {
+  // The browser may keep the old page for 10 minutes. It has no example, no line for the next step and no box for the photos.
+  await context.route(url => url.pathname.endsWith("/"), async r => {
+    const html = await (await r.fetch()).text(), old = html.replace('id="intro"', "").replace('<p id="next"></p>', "").replace('class="samples"', "");
+    expect(old.length).toBeLessThan(html.length - 40);
+    await r.fulfill({ contentType: "text/html", body: old });
+  });
+  await page.goto("./");
+  await sample(page, "No helmet").click();
+  await expect(cards(page).getByRole("heading")).toHaveText("Riding without a helmet");
+  await sample(page, "Helmets on").click();
+  await expect(cards(page).getByRole("heading")).toHaveText("All good, no broken rule found");
+});
+
+test("every number under 'How good is it?' is also in RESULTS.md", async ({ page }) => {
+  await page.goto("./");
+  const results = readFileSync(new URL("../../docs/RESULTS.md", import.meta.url), "utf8"), numbers = text => text.match(/\d+(?:[.,]\d+)*%?/g) ?? [];
+  const on_page = numbers(await page.locator("#good").evaluate(e => [...e.querySelectorAll("b, p, span, td, th")].map(x => x.textContent).join(" | "))), known = new Set(numbers(results));
+  expect(on_page.length).toBeGreaterThan(20);
+  expect(on_page.filter(n => !known.has(n))).toEqual([]);
+  await expect(page.locator(".weak")).toContainText("A third is missed.");
+  await expect(page.locator(".weak")).toBeVisible();
+});
+
+for (const scheme of ["light", "dark"]) {
+  test(`details open, ${scheme}: fits the phone, big buttons, and no accessibility mistakes`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.goto("./");
+    for (const s of await page.locator("summary").all()) await s.click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    const small = await page.evaluate(() => [...document.querySelectorAll("button, .button, summary")].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.textContent.trim()));
+    expect(small).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(v => [v.id, v.nodes.map(n => n.target.join(" "))])).toEqual([]);
   });
 }

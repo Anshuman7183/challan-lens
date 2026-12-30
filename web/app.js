@@ -9,9 +9,10 @@ const percent = p => `${Math.min(99, Math.round(p * 100))}%`;          // never 
 const mb = n => (n / 1e6).toFixed(1);
 
 const STEPS = {
-  open: "Opening the photo", models: "Starting the models", vehicles: "Finding vehicles and people", riders: "Putting riders on their two-wheeler",
-  helmets: "Checking the helmets", "find plate": "Finding the number plate", "read plate": "Reading the number plate",
+  open: "Opening the photo", models: "Starting the models", vehicles: "Finding vehicles and people", riders: "Seeing who sits on which bike",
+  helmets: "Looking for a helmet on each head", "find plate": "Finding the number plate", "read plate": "Reading the number plate",
 };
+const ROAD = ["vehicles", "riders", "helmets", "find plate"];      // shown as a list while the check runs
 const PROBLEMS = {
   "not a picture": ["This is not a picture that your browser can open", "Choose a JPG, PNG or WEBP photo. Photos from an iPhone in the HEIC format only open in Safari."],
   large: ["This picture is too large", `Choose one with up to ${MAX_MEGAPIXELS} megapixels and ${MAX_MB} MB.`],
@@ -129,6 +130,24 @@ function draw_marks({ vehicles, alerts }) {
 
 /* ---- The answer ---- */
 
+/* One line under the title: what the visitor can do next. An older index.html, still kept by the browser, has no place for it. */
+const next = text => { const p = $("#next"); if (p) p.textContent = text; };
+const what_next = alerts => !alerts.length ? "Pick another photo below to compare."
+  : alerts.length > 1 ? "Your turn: check each alert, then confirm or reject it."
+  : alerts[0].plate ? "Your turn: compare the plate with the picture, then confirm or reject."
+  : "Your turn: type the plate if you can read it and confirm, or reject.";
+
+/* The steps as a small road. #step says the same in words, also for screen readers. */
+function show_road(step) {
+  let road = $(".road");
+  if (!road) {
+    road = el("ol", { className: "road", ariaHidden: "true" }, ...ROAD.map(s => el("li", { textContent: s === "find plate" ? "Reading the plate, only if a rule is broken" : STEPS[s] })));
+    $("#working").append(road);
+  }
+  const at = step === "read plate" ? 3 : ROAD.indexOf(step);
+  [...road.children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; });
+}
+
 function alert_card(a, plate_picture) {
   const id = `plate-${a.id}`, card = el("article", { className: "card" });
   const read = a.plate !== "";
@@ -141,6 +160,7 @@ function alert_card(a, plate_picture) {
   const decision = el("div");
 
   const question = () => {
+    if (card.isConnected) next("Your turn: confirm or reject.");
     input.readOnly = false;
     decision.replaceChildren(error, el("div", { className: "row" },
       el("button", { type: "button", className: "main", textContent: "Confirm", onclick: confirm }),
@@ -149,6 +169,8 @@ function alert_card(a, plate_picture) {
   };
   const answer = inside => {
     input.readOnly = true;
+    const open = [...document.querySelectorAll("#cards .card")].filter(c => c !== card && c.querySelector(".row")).length;
+    next(open ? `Thank you. ${open} more to check.` : "Thank you. Pick another photo below to compare.");
     const box = el("div", { tabIndex: -1 }, ...inside);
     decision.replaceChildren(box, el("button", { type: "button", textContent: "Change my answer", onclick: () => { question(); decision.querySelector("button").focus(); } }));
     box.focus();
@@ -165,15 +187,15 @@ function alert_card(a, plate_picture) {
       el("p", { className: "message", textContent: message(a.rule, plate) })]);
   };
 
-  card.append(el("h3", { textContent: RULES[a.rule][0] }),
+  const head = el("div", { className: "head" }, el("h3", { textContent: RULES[a.rule][0] }),
     el("p", { className: "small", textContent: `${percent(a.chance)} sure. Motor Vehicles Act, section ${RULES[a.rule][1]}` }));
   if (plate_picture) {
     const c = el("canvas", { width: plate_picture.w, height: plate_picture.h });
     c.setAttribute("role", "img"); c.setAttribute("aria-label", "Close-up of the number plate");
     c.getContext("2d").putImageData(new ImageData(plate_picture.rgba, plate_picture.w, plate_picture.h), 0, 0);
-    card.append(c);
-  } else card.append(el("p", { className: "small", textContent: "No number plate was found on this two-wheeler." }));
-  card.append(el("label", { htmlFor: id, textContent: "Number plate" }), el("div", { className: "plate" }, el("i", { textContent: "IND", ariaHidden: "true" }), input), hint, decision);
+    head.append(c);
+  } else head.append(el("p", { className: "small", textContent: "No number plate was found on this two-wheeler." }));
+  card.append(head, el("label", { htmlFor: id, textContent: "Number plate" }), el("div", { className: "plate" }, el("i", { textContent: "IND", ariaHidden: "true" }), input), hint, decision);
   question();
   return card;
 }
@@ -200,7 +222,7 @@ function show_times({ times }) {
     t.classList.toggle("off", s === undefined);
     sum += s ?? 0;
   }
-  $("#times").textContent = `Together ${sum.toFixed(1)} seconds for the last photo, on your device and without a server.`;
+  $("#times").textContent = `Together ${sum.toFixed(1)} seconds for the last photo, on your device and without a server. Then a person confirms or rejects.`;
 }
 
 const card = (kind, title, text, ...more) => el("article", { className: `card ${kind}` }, el("h3", { textContent: title }), el("p", { textContent: text }), ...more);
@@ -212,11 +234,14 @@ async function run(get, own, button) {
   if (busy) return;
   busy = true;
   document.body.classList.add("busy");
-  for (const b of document.querySelectorAll(".sample")) b.setAttribute("aria-pressed", b === button);
+  const intro = $("#intro");
+  if (intro) intro.hidden = true;                          // the real check takes the place of the example
+  for (const b of document.querySelectorAll(".samples .sample")) b.setAttribute("aria-pressed", b.dataset.photo === button?.dataset.photo);
   $("#check").hidden = false; $("#working").hidden = false; $("#bar").hidden = $("#mb").hidden = $("#faces").hidden = true;
   $("#photo").hidden = true; $("#cards").replaceChildren(); $("#marks").replaceChildren(); $("#caption").textContent = "";
   $("#h-result").textContent = "Checking the photo"; $("#step").textContent = STEPS.open;
-  $("#check").scrollIntoView({ block: "start" });
+  $("#check").classList.remove("nophoto"); $("#photo").classList.add("scan"); next(""); show_road("open");
+  $("#check").scrollIntoView({ block: "start", behavior: "instant" });
   shown?.bitmap.close(); shown = null;
   try {
     const blob = await get();
@@ -234,16 +259,18 @@ async function run(get, own, button) {
     const n = result.alerts.length;
     $("#h-result").textContent = n ? `${n} alert${n > 1 ? "s" : ""} to review` : "No alert";
     $("#cards").replaceChildren(...(n ? result.alerts.map((a, i) => alert_card(a, plates[i])) : [card(...no_alert(result))]));
+    next(what_next(result.alerts));
     show_times(result);
   } catch (e) {
     const code = e.code in PROBLEMS ? e.code : "other", [title, text] = PROBLEMS[code];
     if (code === "other") { console.error(e); stop_worker(e); }
-    $("#photo").hidden = true;
+    $("#photo").hidden = true; $("#check").classList.add("nophoto");
     $("#h-result").textContent = "The photo was not checked";
+    next(["offline", "other"].includes(code) ? "" : "Pick another photo below.");
     const again = () => { busy = false; run(get, own, button); };
-    $("#cards").replaceChildren(card("", title, text, ...(["offline", "other"].includes(code) ? [el("button", { type: "button", textContent: "Try again", onclick: again })] : [])));
+    $("#cards").replaceChildren(card("wrong", title, text, ...(["offline", "other"].includes(code) ? [el("button", { type: "button", textContent: "Try again", onclick: again })] : [])));
   }
-  $("#working").hidden = true; $("#step").textContent = "";
+  $("#working").hidden = true; $("#step").textContent = ""; $("#photo").classList.remove("scan");
   document.body.classList.remove("busy");
   busy = false;
   $("#h-result").focus({ preventScroll: true });
@@ -252,10 +279,10 @@ async function run(get, own, button) {
 function heard({ kind, step, got, all }) {
   const loading = kind === "progress";
   $("#bar").hidden = $("#mb").hidden = !loading;
-  if (!loading) { $("#step").textContent = STEPS[step] ?? step; return; }
-  if ($("#step").textContent !== "Downloading the models") $("#step").textContent = "Downloading the models";
+  if (!loading) { $("#step").textContent = STEPS[step] ?? step; show_road(step); return; }
+  if ($("#step").textContent !== "Getting ready") $("#step").textContent = "Getting ready";
   $("#bar").max = all; $("#bar").value = got;
-  $("#mb").textContent = `${mb(got)} of ${mb(all)} MB. Only the first time.`;
+  $("#mb").textContent = `${mb(got)} of ${mb(all)} MB loaded. Only the first time.`;
 }
 
 
