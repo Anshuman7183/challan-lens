@@ -215,6 +215,8 @@ Done on the laptop:
 - The settings table was missing `TVD_DATA`, `TVD_MODELS` and `TVD_THREADS`. They are in it now.
 - The screenshots were taken with a temporary data folder. They show only the sample photos and a drawn junction.
 - `CHANGELOG.md`, with the dates from the git history.
+- The start and test steps of the README were followed in a fresh clone on Windows. The page opened after 90 seconds, and all Python and JavaScript tests passed.
+- Release `v1.0.0`. The app still downloads its models from the older releases.
 - The app, the models and the code of the demo page did not change.
 
 ## Not tested
