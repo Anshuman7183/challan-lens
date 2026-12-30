@@ -165,6 +165,13 @@ The app on the Windows 11 laptop from stage 1, plugged in. The old and the new v
 
 The chances are the same as the reviewer's. With the web models, the passenger in "Helmets on" is now at 0.14 instead of 0.59, so the page shows "Helmet" and no longer "Not sure".
 
+### The live site after publishing
+
+Checked with Chrome on the laptop, at commit 5d8b54a:
+
+- A new private window gives the new answers for all three samples: 0.994 and TN00CL1234, 0.957 with an empty plate, and no alert with 0.073 and 0.136.
+- A browser that had visited the old page came back 4 minutes later. It still had all old files, and gave the old answers. After 10 minutes it had the new check, and downloaded only the new helmet weights.
+
 ### Mistakes found before publishing
 
 The reviewer's change was read and tried out before it was published. The reviewer repeated the first two points and got the same results.
