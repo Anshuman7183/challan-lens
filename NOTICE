@@ -39,7 +39,12 @@ They keep their licences. Changed for this project: the weights are stored in
 helmet.npz in a form a browser can read.
 
 
-OTHER SOFTWARE IN THE ONLINE DEMO
+OTHER SOFTWARE
+
+The full app installs its Python packages from requirements.txt. They are not
+included here and keep their own licences.
+
+In the online demo:
 
 onnxruntime-web 1.31.1, by Microsoft
                     https://github.com/microsoft/onnxruntime
@@ -57,7 +62,8 @@ PICTURES
 Three sample pictures are included in web/samples. No face can be seen in them,
 and no real number plate can be read. docs/demo.gif shows the demo page with
 these pictures, and web/preview.jpg shows the page too. The
-demo page also shows parts of no-helmet.jpg with drawn marks.
+demo page also shows parts of no-helmet.jpg with drawn marks. docs/app-alerts.jpg
+shows the full app with no-helmet.jpg and weak-camera.jpg.
 
 no-helmet.jpg, weak-camera.jpg
                     "This Is why I love India" by Fionn Kidney

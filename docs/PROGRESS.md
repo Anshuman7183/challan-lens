@@ -207,6 +207,16 @@ Done on the laptop:
 
 Mistakes found on the way: after a check, the page had no main title for screen readers, and the label of the logo did not match its text. The accessibility test found both, and the page was corrected.
 
+## Complete repository
+
+Done on the laptop:
+
+- README: badges, a line of links, two screenshots of the full app, tech stack, project structure, possible next steps and author. The results and limits did not change.
+- The settings table was missing `TVD_DATA`, `TVD_MODELS` and `TVD_THREADS`. They are in it now.
+- The screenshots were taken with a temporary data folder. They show only the sample photos and a drawn junction.
+- `CHANGELOG.md`, with the dates from the git history.
+- The app, the models and the code of the demo page did not change.
+
 ## Not tested
 
 - The online demo on a real phone. Only a phone-sized window and WebKit on Linux were used. A phone with little memory may not manage it.
@@ -221,4 +231,4 @@ Mistakes found on the way: after a check, the page had no main title for screen 
 
 ## Next
 
-- Nothing is planned.
+- Nothing is planned. Ideas are in the [README](../README.md#possible-next-steps).

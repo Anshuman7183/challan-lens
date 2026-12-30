@@ -1,10 +1,14 @@
 # Challan Lens
 
-[![tests](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml/badge.svg)](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml)
-
 Challan Lens finds riders without a helmet, reads their Indian number plate, and lets a person confirm every alert.
 
-**Try it in your browser: https://anshuman7183.github.io/challan-lens/**
+[![tests](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml/badge.svg)](https://github.com/Anshuman7183/challan-lens/actions/workflows/tests.yml)
+[![website](https://github.com/Anshuman7183/challan-lens/actions/workflows/site.yml/badge.svg)](https://github.com/Anshuman7183/challan-lens/actions/workflows/site.yml)
+[![live demo](https://img.shields.io/badge/live_demo-open-ffcb1f)](https://anshuman7183.github.io/challan-lens/)
+[![Python 3.12 to 3.14](https://img.shields.io/badge/Python-3.12_to_3.14-0b3c9c)](#start-the-full-app)
+[![licence Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-00693e)](LICENSE)
+
+**[Live demo](https://anshuman7183.github.io/challan-lens/)** | [Results](#results) | [How it works](#how-it-works) | [Releases](https://github.com/Anshuman7183/challan-lens/releases)
 
 [![The online demo: a click on the main button, an alert with the number plate, a click on Confirm, then a photo with helmets and no alert](docs/demo.gif)](https://anshuman7183.github.io/challan-lens/)
 
@@ -34,6 +38,33 @@ Most of these numbers were measured by "the reviewer". That is not a person but 
 
 All numbers, the test sets and the training: [docs/RESULTS.md](docs/RESULTS.md#how-good-is-it).
 
+## Screenshots of the full app
+
+The officer's list with an open alert. The second alert is the same photo as a weak camera would show it, so its plate stayed empty.
+
+![The full app: a list with two alerts on the left. The open alert shows the rider and the motorcycle in red boxes, a close-up of the plate, the number TN 00 CL 1234, and buttons to confirm or reject](docs/app-alerts.jpg)
+
+*Photo: "This Is why I love India" by Fionn Kidney, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), number plate replaced with an invented one.*
+
+The setup of a camera. A person marks the stop line, the signal light and the traffic direction once.
+
+![The Cameras screen: a drawn junction with a yellow stop line, a red box around the signal light and a green arrow for the traffic direction](docs/app-cameras.png)
+
+*The junction is a drawing made for this picture.*
+
+## Tech stack
+
+| Part | Technology | Why |
+|---|---|---|
+| Finding and reading | D-FINE, DINOv2, YOLOv9 tiny, Awiros ANPR-OCR | open models with a free licence, fast enough without a graphics card |
+| Running the models | ONNX Runtime | the same model format works in Python and in the browser |
+| Pictures and video | OpenCV, NumPy | opens photos, videos and `rtsp://` cameras |
+| App for the officer | FastAPI, Uvicorn, one HTML page | small, and new alerts appear by themselves |
+| Alerts and history | SQLite | one file, no database server needed |
+| Online demo | HTML, CSS, JavaScript, onnxruntime-web in a Web Worker | no server, no costs, and the photo stays on the device |
+| Tests | pytest, Node.js test runner, Playwright, axe | code, the same answers in both languages, real browsers, accessibility |
+| Publishing | GitHub Actions, GitHub Pages | free, and the page goes online only if its tests pass |
+
 ## How it works
 
 ```mermaid
@@ -53,7 +84,7 @@ flowchart TD
 
 ## What I built and what I reused
 
-This project was built with Claude Code, an AI coding tool. I gave the tasks, the rules and the decisions. The AI assistants wrote the code and ran the tests.
+This project was built with Claude Code, an AI coding tool. I chose the project, set its goals and made the final decisions. AI assistants planned the steps, wrote the code and ran the tests.
 
 **Built for this project**
 
@@ -69,7 +100,8 @@ This project was built with Claude Code, an AI coding tool. I gave the tasks, th
 - DINOv2 small, describes the head picture (Apache-2.0)
 - YOLOv9 tiny from open-image-models, finds the plate (MIT)
 - Awiros ANPR-OCR, reads the plate (Apache-2.0)
-- onnxruntime, runs the models, and public pictures for training and testing
+- ONNX Runtime, runs the models (MIT)
+- public pictures for training and testing, listed in [NOTICE](NOTICE)
 
 ## Start the full app
 
@@ -104,13 +136,49 @@ Every decision is stored with the officer's name. Each line of this history cont
 
 </details>
 
+## Settings (environment variables)
+
+| Name | Use |
+|---|---|
+| `TVD_USERS` | `ravi:password1,asha:password2`. Needed before other computers can open the app |
+| `TVD_HOST` | `0.0.0.0` lets other computers open it. Put it behind HTTPS |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Sends each alert with a picture to a Telegram chat. Telegram stores what it receives, so get approval first |
+| `ALERT_WEBHOOK_URL` | Sends each alert as JSON to another system |
+| `TVD_KEEP_DAYS` | Days to keep unconfirmed alerts, 30 if not set |
+| `PORT` | Use exactly this port |
+| `TVD_DATA`, `TVD_MODELS` | Other folders for the alerts and for the model files |
+| `TVD_THREADS` | Processor threads for each model, 4 if not set |
+
 ## Tests
 
-- **Python:** `pip install -r requirements.txt -r requirements-dev.txt` and then `python -m pytest tests`.
-- **JavaScript:** `node --test "tests/web/*.test.js"`. The expected results come from the Python code, for drawn pictures and random numbers.
-- **The finished website:** Playwright opens it in Chromium, Firefox and WebKit (the engine of Safari) and compares it with the Python app. [site.yml](.github/workflows/site.yml) has the commands. The site is published only if every test passes.
+After the first start of the app, in the project folder:
 
-GitHub runs all of them for every push, the Python tests on Windows and Ubuntu with Python 3.12 and 3.14.
+- **Python (82 tests):** `venv\Scripts\python -m pip install -r requirements-dev.txt`, then `venv\Scripts\python -m pytest tests`. On a Mac or Linux, write `venv/bin/python`.
+- **JavaScript (25 tests):** with Node.js 24, `node --test "tests/web/*.test.js"`. The expected results come from the Python code, for drawn pictures and random numbers.
+- **The finished website (20 tests):** Playwright opens it in Chromium and compares it with the Python app. One test also runs in Firefox and WebKit, the engine of Safari. [site.yml](.github/workflows/site.yml) has the commands. The site is published only if every test passes.
+
+GitHub runs all of them for every push to `main`, the Python tests on Windows and Ubuntu with Python 3.12 and 3.14.
+
+## Project structure
+
+```text
+tvd/                 the full app (Python)
+  server.py          web server and the officer's page (page.html)
+  pipeline.py        from a photo or video to alerts
+  detect.py          vehicles, riders, helmets, finding the plate
+  plate_ocr.py       reading the plate, and the Indian number format
+  rules.py           red light, wrong side, helmets, number of riders
+  store.py           alerts, evidence pictures and the history
+  notify.py          messages to Telegram or another system
+web/                 the online demo (HTML, CSS, JavaScript) and its sample photos
+models/              the helmet classifier. The four big models are downloaded into it
+scripts/             download the models, build the website
+training-scripts/    how the models were trained, changed and measured
+tests/               Python tests. tests/web has the JavaScript and browser tests
+docs/                results, explanation, progress and pictures
+start.bat, start.sh  install and start the app
+.github/workflows/   the tests, and publishing the website
+```
 
 ## Limits
 
@@ -122,16 +190,20 @@ GitHub runs all of them for every push, the Python tests on Windows and Ubuntu w
 
 [All limits](docs/RESULTS.md#all-limits), [what real police use would need](docs/RESULTS.md#what-real-police-use-would-need), and [what was not tested](docs/PROGRESS.md#not-tested).
 
-## Settings (environment variables)
+## Possible next steps
 
-| Name | Use |
-|---|---|
-| `TVD_USERS` | `ravi:password1,asha:password2`. Needed before other computers can open the app |
-| `TVD_HOST` | `0.0.0.0` lets other computers open it. Put it behind HTTPS |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Sends each alert with a picture to a Telegram chat. Telegram stores what it receives, so get approval first |
-| `ALERT_WEBHOOK_URL` | Sends each alert as JSON to another system |
-| `TVD_KEEP_DAYS` | Days to keep unconfirmed alerts, 30 if not set |
-| `PORT` | Use exactly this port |
+These are ideas, not promises:
+
+- a test with a fixed camera on an Indian road, for red light and wrong side
+- video at night
+- more dark pictures for training
+- a test on real phones
+
+What changed in each stage is in the [CHANGELOG](CHANGELOG.md).
+
+## Author
+
+**Anshuman Nayak**: [website](https://anshuman7183.github.io), [GitHub](https://github.com/Anshuman7183)
 
 ## Credits and licence
 
