@@ -39,6 +39,7 @@ class Box:
 class Rider:
     box: Box
     no_helmet: float | None      # chance of no helmet; None if the head is too small to judge
+    head: tuple | None = None    # where the helmet check saw the head (x1, y1, x2, y2); None if it was not judged
 
 
 @dataclass
@@ -95,35 +96,56 @@ class RoadUsers:
 
 
 class HelmetCheck:
-    """DINOv2-small picture features (Apache-2.0) and a small classifier trained for this project."""
+    """DINOv2-small picture features (Apache-2.0) and two small classifiers trained for this project.
+
+    The features describe 9 x 9 small parts of the crop. The first classifier says which parts show the head, the
+    second one looks only at those parts. So a head that is small, or not in the middle, is not mixed up with the
+    shoulders and the road around it.
+    """
     MEAN = np.array([0.485, 0.456, 0.406], np.float32)
     STD = np.array([0.229, 0.224, 0.225], np.float32)
     MIN_HEAD = 40     # pixels. Below this too many heads are judged wrongly (see README, "How good is it")
+    PARTS = 9         # the crop is 126 pixels wide and one part is 14
+    SIZE = 3.5        # the head is about this many times as wide as its parts are spread out (measured on drawn boxes)
 
     def __init__(self, feat_path, clf_path, threads=2):
         self.s = session(feat_path, threads)
         self.name = self.s.get_inputs()[0].name
         z = np.load(clf_path)
-        self.w, self.b = z["w"], float(z["b"])
+        self.w, self.b, self.head_w, self.head_b = z["w"], float(z["b"]), z["head_w"], float(z["head_b"])
 
-    def features(self, crops):
+    def parts(self, crops):
+        """384 numbers for each of the 81 parts of each crop."""
         x = [cv2.cvtColor(cv2.resize(c, (126, 126), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) for c in crops]
         x = (np.stack(x).astype(np.float32) / 255 - self.MEAN) / self.STD
-        h = self.s.run(None, {self.name: x.transpose(0, 3, 1, 2)})[0]
-        return np.concatenate([h[:, 0], h[:, 1:].mean(1)], 1)
+        return self.s.run(None, {self.name: x.transpose(0, 3, 1, 2)})[0][:, 1:]
 
-    def __call__(self, img, riders: list[Box]) -> list[float | None]:
-        out: list[float | None] = [None] * len(riders)
+    def look(self, parts):
+        """For one crop: the chance of no helmet, and the middle and size of the head as fractions of the crop."""
+        share = np.exp(np.minimum(parts.astype(np.float64) @ self.head_w + self.head_b, 8))
+        share /= share.sum()
+        chance = 1 / (1 + np.exp(-(share @ parts @ self.w + self.b)))
+        y, x = (np.mgrid[:self.PARTS, :self.PARTS].reshape(2, -1) + 0.5) / self.PARTS
+        cx, cy = share @ x, share @ y
+        spread = np.sqrt(share @ ((x - cx) ** 2 + (y - cy) ** 2))
+        return float(chance), cx, cy, min(max(self.SIZE * spread, 0.25), 1.0)
+
+    def __call__(self, img, riders: list[Box]) -> list[tuple | None]:
+        """For each rider (chance of no helmet, where the head is), or None if the head can't be judged."""
+        out: list[tuple | None] = [None] * len(riders)
         todo = []
         for i, r in enumerate(riders):
             hb = head_box(r)
             # A head cut off by the edge of the picture can't be judged either.
             if hb[2] - hb[0] >= self.MIN_HEAD and r.y1 > 1:
-                todo.append((i, crop(img, hb)))
+                todo.append((i, hb))
         if todo:
-            z = self.features([c for _, c in todo]) @ self.w + self.b
-            for (i, _), v in zip(todo, z):
-                out[i] = float(1 / (1 + np.exp(-v)))
+            H, W = img.shape[:2]
+            for (i, hb), p in zip(todo, self.parts([crop(img, hb) for _, hb in todo])):
+                chance, cx, cy, size = self.look(p)
+                x1, y1, x2, y2 = max(0, hb[0]), max(0, hb[1]), min(W, hb[2]), min(H, hb[3])
+                x, y, w, h = x1 + cx * (x2 - x1), y1 + cy * (y2 - y1), size * (x2 - x1), size * (y2 - y1)
+                out[i] = chance, tuple(float(v) for v in (x - w / 2, y - h / 2, x + w / 2, y + h / 2))
         return out
 
 
@@ -206,8 +228,9 @@ class Analyser:
         vs = seat_riders(self.road(img))
         if helmets:
             rs = [r for v in vs for r in v.riders]
-            for r, p in zip(rs, self.helmet(img, [r.box for r in rs])):
-                r.no_helmet = p
+            for r, got in zip(rs, self.helmet(img, [r.box for r in rs])):
+                if got:
+                    r.no_helmet, r.head = got
         return vs
 
     def plate(self, img, v: Box):

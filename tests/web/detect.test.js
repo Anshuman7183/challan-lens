@@ -31,20 +31,43 @@ test("road users: the model is given the same numbers, and its answer means the 
   near(few(given), numbers(t.given), 1e-6, "the model's input");
 });
 
-/* 768 32-bit numbers are added up in another order, so the chance may differ by 0.00001. */
+/* Hundreds of 32-bit numbers are added up in another order, so the results may differ a little. */
 test("helmets: the same heads are judged, with the same numbers", async () => {
   const t = models.helmet;
   let given;
   const run = async (x, dims) => {
     given = x;
-    assert.deepEqual(dims, [2, 3, 126, 126]);               // one head is too small and one is cut off by the edge
-    return [{ data: Float32Array.from({ length: 2 * 82 * 384 }, (_, i) => Math.sin(i * 0.37)), dims: [2, 82, 384] }];
+    assert.deepEqual(dims, [4, 3, 126, 126]);               // one head is too small, and one person is cut off at the top
+    return [{ data: Float32Array.from({ length: 4 * 82 * 384 }, (_, i) => Math.sin(i * 0.37)), dims: [4, 82, 384] }];
   };
-  const w = Float32Array.from({ length: 768 }, (_, i) => Math.sin(i * 0.11));
-  const got = await new HelmetCheck(run, { w, b: -0.4 }).call(image(t.img), t.riders.map(b => new Box(...b)));
+  const wave = (k, by) => Float32Array.from({ length: 384 }, (_, i) => Math.sin(i * k) / by);
+  const check = new HelmetCheck(run, { w: wave(0.11, 1), b: -0.4, head_w: wave(0.23, 9), head_b: 0.3 });
+  const got = await check.call(image(t.img), t.riders.map(b => new Box(...b)));
   assert.deepEqual(got.map(v => v === null), t.out.map(v => v === null));
-  near(got.map(Number), t.out.map(Number), 1e-5, "chance of no helmet");
+  got.forEach((v, i) => {
+    if (!v) return;
+    near([v[0]], [t.out[i][0]], 1e-5, "chance of no helmet");
+    near(v[1], t.out[i][1], 1e-3, "where the head is");
+  });
+  const unit = k => Float32Array.from({ length: 384 }, (_, i) => +(i === k)), easy = new HelmetCheck(run, { w: unit(1), b: -0.4, head_w: unit(0), head_b: 0.3 });
+  for (const { parts, out } of models.look) {
+    const all = Array.from({ length: 81 }, () => Float32Array.of(-10, ...new Array(383).fill(0)));
+    for (const [p, ...first] of parts) all[p].set(first);
+    near(easy.look(all), out, 1e-6, `the answer for ${JSON.stringify(parts)}`);
+  }
   near(few(given), numbers(t.given), 1e-6, "the model's input");
+});
+
+/* A browser can mix files of two versions. Then the page must say that something went wrong, not that all is good. */
+test("helmets: a chance that is not a number stops the check", async () => {
+  const t = models.helmet, row = n => new Array(n).fill(0.01), good = { w: row(384), b: 0, head_w: row(384), head_b: 0 };
+  const call = (weights, v = 0.5) => new HelmetCheck(async (x, [n]) => [{ data: new Float32Array(n * 82 * 384).fill(v), dims: [n, 82, 384] }], weights)
+    .call(image(t.img), t.riders.map(b => new Box(...b)));
+  assert.equal((await call(good)).filter(Boolean).length, 4);
+  for (const wrong of [{ w: row(383) }, { w: row(768) }, { head_w: row(383) }, { head_w: row(768) }, { b: undefined }, { head_b: undefined }, { b: null, w: [null] }])
+    await assert.rejects(call({ ...good, ...wrong }), /gave no number/, Object.keys(wrong).join());
+  await assert.rejects(call(good, NaN), /gave no number/);
+  await assert.rejects(call({ w: row(768), b: 0 }));        // the weights from before stage 4
 });
 
 test("plate finder: the best plate is put back into the big picture", async () => {

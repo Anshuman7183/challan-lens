@@ -61,7 +61,9 @@ def build(site: Path = SITE, keep: Path = KEEP) -> dict:
     parts = engine((keep / "onnxruntime-web-1.31.1.tgz").read_bytes())
     (site / "engine").mkdir()
     (site / "engine" / "ort.wasm.bundle.min.mjs").write_bytes(parts["ort.wasm.bundle.min.mjs"])
-    big = {"engine": parts["ort-wasm-simd-threaded.wasm"], "helmet": (ROOT / "web" / "helmet.json").read_bytes(),
+    # A browser may keep worker.js for 10 minutes. If a file changes its meaning, give it a new name here and in worker.js.
+    # Then old code stops with a message instead of giving a wrong answer. That is why "helmet" became "helmet_parts".
+    big = {"engine": parts["ort-wasm-simd-threaded.wasm"], "helmet_parts": (ROOT / "web" / "helmet.json").read_bytes(),
            **{Path(n).stem: (keep / n).read_bytes() for n in MODELS}}
     (site / "big").mkdir()
     listed = {}

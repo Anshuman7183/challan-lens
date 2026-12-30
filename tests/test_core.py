@@ -2,7 +2,8 @@ import io, os, sys
 from pathlib import Path
 import cv2, numpy as np, pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tvd.detect import Box, Rider, Vehicle, seat_riders
+from tvd.detect import Analyser, Box, HelmetCheck, Rider, Vehicle, seat_riders
+from tvd.pipeline import _mark
 from tvd.plate_ocr import CHARS, PlateRead, decode, is_valid_plate, pretty
 from tvd.rules import CameraSetup, Watcher, signal_colour, vote_plate
 from tvd.store import Store
@@ -80,6 +81,32 @@ def test_no_helmet_needs_several_frames():
     assert run(["green"] * 3, [500] * 3, bad=.95) == []
     assert run(["green"] * 8, [500] * 8, bad=.95) == ["no_helmet"]
     assert run(["green"] * 8, [500] * 8, bad=.6) == []
+def helmet_check():
+    """A helmet check with easy numbers: number 0 of a part says "this is a head", number 1 says "no helmet"."""
+    h = HelmetCheck.__new__(HelmetCheck)
+    h.head_w, h.head_b, h.w, h.b = np.zeros(384), 0.0, np.zeros(384), 0.0
+    h.head_w[0] = h.w[1] = 1
+    return h
+
+@pytest.mark.parametrize("row,col", [(1, 4), (0, 0), (3, 6)])
+def test_only_the_parts_that_show_the_head_count(row, col):
+    parts = np.zeros((9, 9, 384), np.float32)
+    parts[..., 0], parts[..., 1] = -10, -6                  # everything around the head looks like "helmet"
+    parts[row:row + 2, col:col + 2, 0], parts[row:row + 2, col:col + 2, 1] = 6, 6
+    chance, x, y, size = helmet_check().look(parts.reshape(81, 384))
+    assert chance > 0.99 and (x, y) == pytest.approx(((col + 1) / 9, (row + 1) / 9), abs=0.01) and 0.25 <= size < 0.35
+
+def test_the_red_box_is_drawn_where_the_head_was_seen():
+    grey, a = np.full((300, 300, 3), 128, np.uint8), Analyser.__new__(Analyser)
+    a.road = lambda img: [Box(50, 50, 200, 280, "motorcycle", .9), Box(100, 40, 160, 200, "person", .9)]
+    usual, seen = (120, 36), (150, 60)                      # on the edge of the usual head box, and of the one that was seen
+    for head, red, clean in ((None, usual, seen), ((150.0, 40.0, 190.0, 80.0), seen, usual)):
+        a.helmet = lambda img, boxes: [(.95, head)]
+        v, = a.vehicles(grey)
+        out = _mark(grey, v.box, v.riders, "no_helmet", None).astype(int)
+        is_red = lambda x, y: (out[y - 4:y + 5, x - 6:x + 7, 2] - out[y - 4:y + 5, x - 6:x + 7, 0] > 100).any()
+        assert is_red(*red) and not is_red(*clean)
+
 def test_triple_riding():
     assert run(["green"] * 8, [500] * 8, riders=3) == ["triple_riding"]
     assert run(["green"] * 8, [500] * 8, riders=2) == []

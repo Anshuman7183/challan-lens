@@ -23,9 +23,9 @@ test("the photo rules raise the same alerts as in Python, and look for the same 
 test("the plate is not even looked for when no rule is broken", async () => {
   const steps = [], fail = () => assert.fail("no plate may be looked for");
   const a = new Analyser({ road: { call: async () => [new Box(0, 0, 90, 90, "motorcycle", 0.9), new Box(5, -60, 80, 70, "person", 0.9)] },
-    helmet: { call: async () => [0.1] }, finder: { call: fail }, reader: { read: fail } }, s => steps.push(s));
+    helmet: { call: async () => [[0.1, [30, -60, 60, -30]]] }, finder: { call: fail }, reader: { read: fail } }, s => steps.push(s));
   const { vehicles, alerts } = await photo(a, { w: 100, h: 100 });
-  assert.equal(vehicles[0].riders[0].no_helmet, 0.1);
+  assert.deepEqual([vehicles[0].riders[0].no_helmet, vehicles[0].riders[0].head], [0.1, [30, -60, 60, -30]]);
   assert.deepEqual([alerts.length, steps], [0, ["vehicles", "riders", "helmets"]]);
 });
 

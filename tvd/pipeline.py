@@ -22,7 +22,7 @@ def _mark(img, box: Box, riders, rule, line):
     cv2.rectangle(out, (int(box.x1), int(box.y1)), (int(box.x2), int(box.y2)), red, k)
     if rule in ("no_helmet", "triple_riding"):
         for r in riders:
-            h = [int(v) for v in head_box(r.box)]
+            h = [int(v) for v in r.head or head_box(r.box)]
             bad = rule == "triple_riding" or (r.no_helmet or 0) >= 0.6
             cv2.rectangle(out, h[:2], h[2:], red if bad else (80, 200, 80), k)
     if line:

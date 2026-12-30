@@ -32,7 +32,7 @@ function same(got, want) {
 
 test("the three samples give the same answer as the Python app @every-browser", async ({ page }) => {
   await page.goto("./");
-  for (const [name, title] of [["no-helmet", "Riding without a helmet"], ["weak-camera", "Riding without a helmet"], ["helmets-on", "No broken rule found"]]) {
+  for (const [name, title] of [["no-helmet", "Riding without a helmet"], ["weak-camera", "Riding without a helmet"], ["helmets-on", "All good, no broken rule found"]]) {
     const got = await page.evaluate(async n => window.challanLens.analyse(await (await fetch(`samples/${n}.jpg`)).blob()), name);
     console.log(name, JSON.stringify(got.alerts.map(a => [a.rule, a.chance.toFixed(4), a.plate, a.plate_conf.toFixed(4)])), "Python",
       JSON.stringify(python[name].alerts.map(a => [a.rule, a.chance.toFixed(4), a.plate, a.plate_conf.toFixed(4)])));
@@ -125,8 +125,8 @@ test("heads in the visitor's own photo are blurred until the switch is used", as
   await page.goto("./");
   await choose(page, "saved-as.png", undefined, "image/png");
   await expect(cards(page)).toHaveCount(1);
-  /* How much the picture changes from pixel to pixel, in the head and in the grass. */
-  const detail = () => page.evaluate(() => [[610, 30, 70, 60], [200, 300, 70, 60]].map(area => {
+  /* How much the picture changes from pixel to pixel, in and around the head, and in the grass. */
+  const detail = () => page.evaluate(() => [[590, 10, 110, 90], [200, 300, 70, 60]].map(area => {
     const { data } = document.querySelector("#canvas").getContext("2d").getImageData(...area);
     let sum = 0;
     for (let i = 4; i < data.length; i++) sum += Math.abs(data[i] - data[i - 4]);
@@ -154,6 +154,26 @@ test("clear messages when something is wrong", async ({ page, context }) => {
   await context.unroute("**/big/road_users*");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(cards(page)).toContainText("No vehicle found");
+});
+
+test("files of two versions together never say that all is good", async ({ page }) => {
+  const wrong = async () => {
+    await page.goto("./");
+    await sample(page, "No helmet").click();
+    await expect(cards(page).getByRole("heading")).toHaveText("Something went wrong");
+  };
+  // detect.js from another version, which gives something that is not a number
+  const code = readFileSync(new URL("../../web/detect.js", import.meta.url), "utf8"), line = "[rs[i].no_helmet, rs[i].head] = got";
+  expect(code.split(line).length).toBe(2);
+  await page.context().route("**/detect.js", r => r.fulfill({ contentType: "text/javascript", body: code.replace(line, "rs[i].no_helmet = NaN") }));
+  await wrong();
+  await page.context().unroute("**/detect.js");
+  // weights from another version. They have another name in files.json
+  await page.context().route("**/files.json", async r => {
+    const { helmet_parts, ...files } = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...files, helmet: helmet_parts } });
+  });
+  await wrong();
 });
 
 test("a page that did not load completely says so", async ({ page, context }) => {
@@ -197,7 +217,7 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Confirm" }).click();
     await check();
     await sample(page, "Helmets on").click();
-    await expect(cards(page).getByRole("heading")).toHaveText("No broken rule found");
+    await expect(cards(page).getByRole("heading")).toHaveText("All good, no broken rule found");
     await check();
   });
 }

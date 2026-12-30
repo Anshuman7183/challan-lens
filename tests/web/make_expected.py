@@ -147,11 +147,21 @@ def models():
 
     helmet = detect.HelmetCheck.__new__(detect.HelmetCheck)
     helmet.s, helmet.name = Fake(lambda x: [wave(len(x), 82, 384)]), "x"
-    helmet.w, helmet.b = wave(768, k=0.11), -0.4
+    helmet.w, helmet.b, helmet.head_w, helmet.head_b = wave(384, k=0.11), -0.4, wave(384, k=0.23) / 9, 0.3
     img = noise(r, 150, 260)
     people = [Box(5, 20, 95, 149, "person", .9), Box(100, 30, 140, 102, "person", .9), Box(140, 0, 220, 140, "person", .9),
-              Box(150, 9.5, 259, 148.2, "person", .9)]
+              Box(150, 9.5, 259, 148.2, "person", .9), Box(-3, 1.5, 50, 140, "person", .9), Box(212, 20, 258, 146, "person", .9)]
     out["helmet"] = {"img": pack(img), "riders": [box(b) for b in people], "out": helmet(img, people), "given": few(helmet.s.x)}
+
+    # From the parts to the answer. Each case: [part, how much it looks like a head, how much like no helmet]. The other parts say no.
+    helmet.head_w, helmet.w = np.eye(2, 384)
+    out["look"] = []
+    for case in ([[40, 3, 2]], [[10, 12, 3], [11, 30, -2], [20, 7, 1]], [[0, 5, 1], [80, 5, -1]], [[p, 6, 1.5] for p in (30, 31, 32, 39, 40, 41, 48, 49, 50)]):
+        parts = np.zeros((81, 384), np.float32)
+        parts[:, 0] = -10
+        for p, head, bare in case:
+            parts[p, :2] = head, bare
+        out["look"].append({"parts": case, "out": [float(v) for v in helmet.look(parts)]})
 
     finder = detect.PlateFinder.__new__(detect.PlateFinder)
     from open_image_models.detection.core.yolo_v9.inference import YoloV9Detector

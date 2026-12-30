@@ -41,4 +41,5 @@ def test_expected_results_are_what_the_python_code_gives_now(name):
 
 def test_the_browser_has_the_same_helmet_classifier():
     z, j = np.load(ROOT / "models" / "helmet.npz"), json.loads((ROOT / "web" / "helmet.json").read_text("utf-8"))
-    assert np.array_equal(np.float32(j["w"]), z["w"]) and np.float32(j["b"]) == z["b"]
+    assert set(j) == set(z) == {"w", "b", "head_w", "head_b"}
+    assert all(np.array_equal(np.float32(j[k]), z[k]) for k in z)

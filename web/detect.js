@@ -13,8 +13,8 @@ export class Box {
   xyxy() { return [this.x1, this.y1, this.x2, this.y2]; }
 }
 
-/* no_helmet: chance of no helmet; null if the head is too small to judge */
-const rider = (box, no_helmet = null) => ({ box, no_helmet });
+/* no_helmet: chance of no helmet; null if the head is too small to judge. head: where the helmet check saw the head */
+const rider = (box, no_helmet = null, head = null) => ({ box, no_helmet, head });
 const vehicle = (box, riders = []) => ({ box, riders });
 
 export function iou(a, b) {
@@ -73,41 +73,54 @@ export function drop_doubles(boxes) {
 }
 
 
-/* DINOv2-small picture features (Apache-2.0) and a small classifier trained for this project. */
+/* DINOv2-small picture features (Apache-2.0) and two small classifiers trained for this project. The features describe
+9 x 9 small parts of the crop. The first classifier says which parts show the head, the second looks only at those. */
 export class HelmetCheck {
   static MEAN = [0.485, 0.456, 0.406];
   static STD = [0.229, 0.224, 0.225];
   static MIN_HEAD = 40;     // pixels. Below this too many heads are judged wrongly
+  static PARTS = 9;         // the crop is 126 pixels wide and one part is 14
+  static SIZE = 3.5;        // the head is about this many times as wide as its parts are spread out
 
-  constructor(run, { w, b }) { Object.assign(this, { run, w, b }); }
+  constructor(run, { w, b, head_w, head_b }) { Object.assign(this, { run, w, b, head_w, head_b }); }
 
-  /* 768 numbers for each head: those of the whole picture, and the average over its parts. */
-  async features(crops) {
+  /* 384 numbers for each of the 81 parts of each crop. */
+  async parts(crops) {
     const { MEAN, STD } = HelmetCheck, n = 3 * 126 * 126, x = new Float32Array(crops.length * n);
     crops.forEach((c, i) => red_first(resize(c, 126, 126, "area"), (v, k) => (v / 255 - MEAN[k]) / STD[k], x, i * n));
-    const [{ data, dims: [, parts, size] }] = await this.run(x, [crops.length, 3, 126, 126]);
-    return crops.map((_, i) => {
-      const out = new Float64Array(2 * size);
-      for (let p = 0; p < parts; p++) {
-        for (let k = 0; k < size; k++) {
-          const v = data[(i * parts + p) * size + k];
-          if (p === 0) out[k] = v; else out[size + k] += v / (parts - 1);
-        }
-      }
-      return out;
-    });
+    const [{ data, dims: [, all, size] }] = await this.run(x, [crops.length, 3, 126, 126]);     // number 0 is the whole crop
+    return crops.map((_, i) => Array.from({ length: all - 1 }, (_, p) => data.subarray((i * all + p + 1) * size, (i * all + p + 2) * size)));
   }
 
+  /* For one crop: the chance of no helmet, and the middle and size of the head as fractions of the crop. */
+  look(parts) {
+    const { PARTS, SIZE } = HelmetCheck, dot = (a, b) => { let sum = a.length === b.length ? 0 : NaN; for (let k = 0; k < a.length; k++) sum += a[k] * b[k]; return sum; };
+    let share = parts.map(p => Math.exp(Math.min(dot(p, this.head_w) + this.head_b, 8)));
+    const all = share.reduce((a, b) => a + b), mean = f => share.reduce((sum, v, i) => sum + v * f(i), 0);
+    share = share.map(v => v / all);
+    const x = i => (i % PARTS + 0.5) / PARTS, y = i => (Math.floor(i / PARTS) + 0.5) / PARTS;
+    const cx = mean(x), cy = mean(y), spread = Math.sqrt(mean(i => (x(i) - cx) ** 2 + (y(i) - cy) ** 2));
+    return [sigmoid(mean(i => dot(parts[i], this.w)) + this.b), cx, cy, Math.min(Math.max(SIZE * spread, 0.25), 1)];
+  }
+
+  /* For each rider [chance of no helmet, where the head is], or null if the head can't be judged. */
   async call(img, riders) {
     const out = riders.map(() => null), todo = [];
     riders.forEach((r, i) => {
       const hb = head_box(r);
       // A head cut off by the edge of the picture can't be judged either.
-      if (hb[2] - hb[0] >= HelmetCheck.MIN_HEAD && r.y1 > 1) todo.push([i, crop(img, hb)]);
+      if (hb[2] - hb[0] >= HelmetCheck.MIN_HEAD && r.y1 > 1) todo.push([i, hb]);
     });
     if (todo.length) {
-      const f = await this.features(todo.map(([, c]) => c));
-      todo.forEach(([i], j) => { out[i] = sigmoid(f[j].reduce((sum, v, k) => sum + v * this.w[k], this.b)); });
+      const parts = await this.parts(todo.map(([, hb]) => crop(img, hb)));
+      todo.forEach(([i, hb], j) => {
+        const [chance, cx, cy, size] = this.look(parts[j]);
+        // Code and weights of two versions must not work together. Without this, "not a number" would count as a helmet.
+        if (!Number.isFinite(chance)) throw new Error("The helmet check gave no number. The files of the page do not fit together.");
+        const x1 = Math.max(0, hb[0]), y1 = Math.max(0, hb[1]), x2 = Math.min(img.w, hb[2]), y2 = Math.min(img.h, hb[3]);
+        const x = x1 + cx * (x2 - x1), y = y1 + cy * (y2 - y1), w = size * (x2 - x1), h = size * (y2 - y1);
+        out[i] = [chance, [x - w / 2, y - h / 2, x + w / 2, y + h / 2]];
+      });
     }
     return out;
   }
@@ -203,7 +216,7 @@ export class Analyser {
     this.step("riders");
     const vs = seat_riders(this.boxes), rs = vs.flatMap(v => v.riders);
     this.step("helmets");
-    (await this.helmet.call(img, rs.map(r => r.box))).forEach((p, i) => { rs[i].no_helmet = p; });
+    (await this.helmet.call(img, rs.map(r => r.box))).forEach((got, i) => { if (got) [rs[i].no_helmet, rs[i].head] = got; });
     return vs;
   }
 
