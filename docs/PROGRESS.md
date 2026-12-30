@@ -2,6 +2,8 @@
 
 Last updated on 30 December 2026.
 
+"The reviewer" in this file is not a person. It is a second AI assistant (Claude), used apart from Claude Code. "On the laptop" means measured by Claude Code. More under [Who measured this](RESULTS.md#who-measured-this).
+
 ## Stage 1: Challan Lens on GitHub and running on a laptop
 
 Done:
@@ -124,11 +126,11 @@ Chrome 159 on the Windows 11 laptop from stage 1, plugged in. Three rounds, each
 
 Done by the reviewer on Linux:
 
-- 1,128 riders in 418 road pictures from Jodhpur and Chennai were labelled by eye: helmet, no helmet or unclear. The pictures used for this showed no answers of the app.
+- 1,128 riders in 418 road pictures from Jodhpur and Chennai were labelled by the reviewer from the pictures: helmet, no helmet or unclear. No person checked the labels one by one. The pictures used for this showed no answers of the app.
 - The old helmet check flagged 91 of 652 clear helmets by mistake on these pictures. So it was replaced with one that finds the head first. It uses the same DINOv2 model, so nothing new has to be downloaded.
 - The new check flags 17 of the 652, and finds 109 of 189 bare heads (116 before). Each road was judged by a version that never saw it.
-- 8 pieces of the Jodhpur video, 15 seconds each at 5 pictures a second, went through the detection and the rules. Of 124 two-wheelers judged, 18 were too unclear to say by eye. The old check reported 6 of 66 with helmets by mistake, the new one none. It found 27 of 40 with a bare head, the old one 29. A two-wheeler that was lost and found again counts twice.
-- 340 plates of two-wheelers were compared with the picture by eye. The app showed 100 numbers. 92 were right, 8 were wrong or doubtful.
+- 8 pieces of the Jodhpur video, 15 seconds each at 5 pictures a second, went through the detection and the rules. Of 124 two-wheelers judged, 18 were too unclear for the reviewer to say. The old check reported 6 of 66 with helmets by mistake, the new one none. It found 27 of 40 with a bare head, the old one 29. A two-wheeler that was lost and found again counts twice.
+- 340 plates of two-wheelers were compared with the picture by the reviewer. The app showed 100 numbers. 92 were right, 8 were wrong or doubtful.
 - Evening out the brightness of dark pictures was tried and rejected. It changed the results by less than the difference between two runs.
 - The page and the Python app gave the same alerts on 103 photos, 35 of them from the roads. The largest difference in a chance was 0.0003.
 - The red box is now drawn where the head was seen. Before, it was beside the head when a rider stretched an arm.
@@ -139,7 +141,7 @@ Done on the laptop:
 
 - 82 Python tests, 25 JavaScript tests and 13 browser tests, up from 78, 24 and 12. One browser test also runs in Firefox and WebKit, so there are 15 runs.
 - 28 mistakes were put into a copy of the new lines on purpose. The first version of the tests noticed 8 of the first 24, so cases were added. Now 25 of the 28 are noticed. The other three don't change any answer.
-- Measured again on the laptop: the old check flagged 89 of the 652 helmets and found 117 of the 189 bare heads. The tables in the README keep the reviewer's 91 and 116.
+- Measured again on the laptop: the old check flagged 89 of the 652 helmets and found 117 of the 189 bare heads. The tables in RESULTS.md keep the reviewer's 91 and 116.
 - The web models were also compared here on the 418 road photos: 394 with the same alerts, the same as the reviewer found.
 - `road_pictures.py` was tried here on the pictures from Chennai. The website stops answering after about 130 requests in a minute, so the script now waits and tries again.
 - The training itself can't run here, because Smart App Control blocks a part of numpy that it needs. So 17 of 652 and 109 of 189 were measured only by the reviewer.
@@ -180,6 +182,16 @@ The reviewer's change was read and tried out before it was published. The review
 - **The test for the red box could not fail.** It also passed with the box in the old place. Now it goes through the whole path and checks both places.
 - **`road_pictures.py` stopped partway**, see above.
 
+## Stage 5: README and moving picture
+
+Done on the laptop:
+
+- `docs/demo.gif` shows the live page: 17.3 seconds, 900 x 680 pixels, 0.64 MB. It is made of screenshots from the test browser. The waiting time is cut, and the mouse pointer was drawn in.
+- The README is shorter. The full tables, the test sets, the models and data and the training scripts moved to [RESULTS.md](RESULTS.md). Every number of the old README was compared with the two new files. None changed and none is missing.
+- The documents and the demo page now say that the reviewer is an AI assistant and not a person, and that no person checked the 1,128 labels one by one.
+- The app, the models and the code of the demo page did not change, only three sentences on the page.
+- 82 Python, 25 JavaScript and 13 browser tests pass on the laptop.
+
 ## Not tested
 
 - The online demo on a real phone. Only a phone-sized window and WebKit on Linux were used. A phone with little memory may not manage it.
@@ -194,4 +206,4 @@ The reviewer's change was read and tried out before it was published. The review
 
 ## Next
 
-- Stage 5: README and demo video.
+- Nothing is planned. Stage 5 was the last planned stage.
