@@ -29,7 +29,8 @@ plate_ocr.onnx      Awiros ANPR-OCR
                     removed. It was not trained further.
 
 helmet.npz          Helmet classifier trained for this project on DINOv2 features of
-                    the Bike Helmet Detection pictures listed below.
+                    the Bike Helmet Detection pictures and the road pictures
+                    listed below.
 
 The release web-models-v1 has the same four .onnx models for the online demo.
 They keep their licences. Changed for this project: the weights are stored in
@@ -79,6 +80,22 @@ Bike Helmet Detection, by cute-face
                     Creative Commons Attribution 4.0 (CC BY 4.0)
                     https://creativecommons.org/licenses/by/4.0/
                     Used to train and test helmet.npz.
+
+IDS - JODHA, by Sreejib Pal, Shashvat Tripathi and Ranju Mohan
+                    https://doi.org/10.5281/zenodo.17258045
+                    Creative Commons Attribution 4.0 (CC BY 4.0)
+                    https://creativecommons.org/licenses/by/4.0/
+                    Used to train and test helmet.npz, and to test the plate
+                    reader. training-scripts/road_heads.csv has the positions of
+                    the riders in 216 of its pictures, and whether a helmet is worn.
+
+Chennai Traffic Dataset, by Muni Srinivasulu, Bijo Sebastian and
+Lelitha Vanajakshi
+                    https://doi.org/10.5281/zenodo.21545806
+                    Creative Commons Attribution 4.0 (CC BY 4.0)
+                    https://creativecommons.org/licenses/by/4.0/
+                    Used to train and test helmet.npz. The same file has the
+                    positions for 202 of its pictures.
 
 indian-number-plate, by zenitsu09
                     https://huggingface.co/datasets/zenitsu09/indian-number-plate

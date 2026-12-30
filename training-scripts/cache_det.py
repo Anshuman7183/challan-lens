@@ -1,4 +1,4 @@
-"""Find people and vehicles in many pictures once and save the result, for helmet_train.py and helmet_aug.py."""
+"""Find people and vehicles in many pictures once and save the result, for helmet_parts.py."""
 import argparse
 A=argparse.ArgumentParser(description=__doc__); A.add_argument('pictures',help='for example "helmet-data/images/*.png"'); A.add_argument('out',help='pickle file to write')
 A.add_argument('--most',type=int,help='stop after this many pictures'); A.add_argument('--model',default='models/road_users.onnx'); A=A.parse_args()
