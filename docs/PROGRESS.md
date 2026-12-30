@@ -120,19 +120,71 @@ Chrome 159 on the Windows 11 laptop from stage 1, plugged in. Three rounds, each
 - Python's small web server refused connections when several test browsers asked at the same time: 19 of 72 pages did not load completely. The tests now use their own server, `tests/web/serve.js`, with 0 of 72. It also showed that a page that loads only in part did nothing at all. Now it says so.
 - The passenger in "Helmets on" is a close case for the web models: 59% "no helmet", against 17% with the normal models. An alert needs 85%, so there is none. The page shows this head as "Not sure".
 
+## Stage 4: real Indian roads
+
+Done by the reviewer on Linux:
+
+- 1,128 riders in 418 road pictures from Jodhpur and Chennai were labelled by eye: helmet, no helmet or unclear. The pictures used for this showed no answers of the app.
+- The old helmet check flagged 91 of 652 clear helmets by mistake on these pictures. So it was replaced with one that finds the head first. It uses the same DINOv2 model, so nothing new has to be downloaded.
+- The new check flags 17 of the 652, and finds 109 of 189 bare heads (116 before). Each road was judged by a version that never saw it.
+- 8 pieces of the Jodhpur video, 15 seconds each at 5 pictures a second, went through the detection and the rules. Of 124 two-wheelers judged, 18 were too unclear to say by eye. The old check reported 6 of 66 with helmets by mistake, the new one none. It found 27 of 40 with a bare head, the old one 29. A two-wheeler that was lost and found again counts twice.
+- 340 plates of two-wheelers were compared with the picture by eye. The app showed 100 numbers. 92 were right, 8 were wrong or doubtful.
+- Evening out the brightness of dark pictures was tried and rejected. It changed the results by less than the difference between two runs.
+- The page and the Python app gave the same alerts on 103 photos, 35 of them from the roads. The largest difference in a chance was 0.0003.
+- The red box is now drawn where the head was seen. Before, it was beside the head when a rider stretched an arm.
+- The page blurs the place where the head was seen as well as the usual place.
+- The web models with the new check: the same "no helmet" answer as the normal models on 178 of 180 helmet photos, as before. On the 418 road photos the alerts were the same for 394.
+
+Done on the laptop:
+
+- 82 Python tests, 25 JavaScript tests and 13 browser tests, up from 78, 24 and 12. One browser test also runs in Firefox and WebKit, so there are 15 runs.
+- 28 mistakes were put into a copy of the new lines on purpose. The first version of the tests noticed 8 of the first 24, so cases were added. Now 25 of the 28 are noticed. The other three don't change any answer.
+- Measured again on the laptop: the old check flagged 89 of the 652 helmets and found 117 of the 189 bare heads. The tables in the README keep the reviewer's 91 and 116.
+- The web models were also compared here on the 418 road photos: 394 with the same alerts, the same as the reviewer found.
+- `road_pictures.py` was tried here on the pictures from Chennai. The website stops answering after about 130 requests in a minute, so the script now waits and tries again.
+- The training itself can't run here, because Smart App Control blocks a part of numpy that it needs. So 17 of 652 and 109 of 189 were measured only by the reviewer.
+
+### The three samples before and after
+
+The app on the Windows 11 laptop from stage 1, plugged in. The old and the new version took turns, three rounds each. Every round started the app again and checked the photo four times.
+
+| Sample | | Before (fb3fc63) | After |
+|---|---|---|---|
+| No helmet | alert | yes, TN00CL1234 | yes, TN00CL1234 |
+| | chance of no helmet | 0.995 | 0.994 |
+| | first check, with loading the models | 2.4 to 3.8 seconds | 3.2 to 4.5 seconds |
+| | each of the next three checks | 0.9 to 1.8 seconds | 0.9 to 1.5 seconds |
+| Weak camera | alert | yes, plate left empty | yes, plate left empty |
+| | chance of no helmet | 0.947 | 0.957 |
+| | first check, with loading the models | 2.4 to 3.2 seconds | 2.2 to 4.2 seconds |
+| | each of the next three checks | 0.7 to 1.5 seconds | 0.8 to 1.6 seconds |
+| Helmets on | alert | none | none |
+| | chance of no helmet, driver and passenger | 0.170 and 0.174 | 0.140 and 0.012 |
+| | first check, with loading the models | 1.7 to 2.5 seconds | 2.3 to 2.5 seconds |
+| | each of the next three checks | 0.2 to 0.4 seconds | 0.3 to 0.7 seconds |
+
+The chances are the same as the reviewer's. With the web models, the passenger in "Helmets on" is now at 0.14 instead of 0.59, so the page shows "Helmet" and no longer "Not sure".
+
+### Mistakes found before publishing
+
+The reviewer's change was read and tried out before it was published. The reviewer repeated the first two points and got the same results.
+
+- **Old and new files together:** a browser keeps each file of the page for up to 10 minutes. With an old code file and the new helmet weights, the chance was not a number, and the page said "All good" for a bare head. Now the weights have a new name, and the page stops with "Something went wrong" if a chance is not a number. The new name alone was not enough: with the new `worker.js` and the old `detect.js` the page still said "All good". So both files check it now. All eight mixes of the old and new `worker.js`, `detect.js` and weights were tried. None says "All good" for a bare head any more.
+- **The test for the red box could not fail.** It also passed with the box in the old place. Now it goes through the whole path and checks both places.
+- **`road_pictures.py` stopped partway**, see above.
+
 ## Not tested
 
 - The online demo on a real phone. Only a phone-sized window and WebKit on Linux were used. A phone with little memory may not manage it.
 - Firefox on the laptop. Windows Smart App Control blocks the Firefox of the test tool, so Firefox runs only on GitHub.
 - The online demo with a screen reader. The automatic accessibility check finds no mistakes, and everything works with the keyboard, but nobody has listened to it.
-- The new plate reading on plates of two-wheelers in real traffic. The test plates are mostly on trucks and vans.
+- Red light and wrong side on Indian roads. They need a video from a fixed camera.
+- Video at night.
 - Large "IND" text between the lines of a real two-line plate. On drawn plates it can add an N to the number.
 - `start.sh` on a Mac.
 - A real live camera. Only a simulated one was used.
 - The wrong side rule on real video. Only drawn scenes were used.
-- Real Indian road video of any kind.
 
 ## Next
 
-- Stage 4: real Indian road video.
 - Stage 5: README and demo video.

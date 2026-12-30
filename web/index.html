@@ -72,7 +72,7 @@
     <ol class="steps">
       <li><div><b>Find vehicles and people.</b> D-FINE small, a ready-made model.</div><span class="time" data-step="vehicles"></span></li>
       <li><div><b>Put riders on their two-wheeler.</b> Rules of position: head above the bike, feet at the bike.</div><span class="time" data-step="riders"></span></li>
-      <li><div><b>Check each head for a helmet.</b> DINOv2 small, plus a small classifier that I trained for this project.</div><span class="time" data-step="helmets"></span></li>
+      <li><div><b>Check each head for a helmet.</b> DINOv2 small, plus two small classifiers that I trained for this project: one finds the head, one looks for the helmet.</div><span class="time" data-step="helmets"></span></li>
       <li><div><b>Find the number plate.</b> YOLOv9 tiny. Only after a rule was broken.</div><span class="time" data-step="find plate"></span></li>
       <li><div><b>Read the number plate.</b> Awiros ANPR-OCR, plus my search for the most likely number that is also a legal Indian one.</div><span class="time" data-step="read plate"></span></li>
     </ol>
@@ -84,13 +84,14 @@
     <table>
       <thead><tr><th scope="col">Part</th><th scope="col">Result</th><th scope="col">Tested on</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Helmet, clear head</th><td>93% of “no helmet” calls are right. 80% of the bare heads are found.</td><td>1,429 heads</td></tr>
+        <tr><th scope="row">Helmet, clear head</th><td>95% of “no helmet” calls are right. 78% of the bare heads are found.</td><td>1,429 heads</td></tr>
+        <tr><th scope="row">Helmet, Indian roads</th><td>17 of 652 helmets are wrongly flagged. 58% of the bare heads are found.</td><td>841 heads</td></tr>
         <tr><th scope="row">One-line plates</th><td>94% exactly right</td><td>152 plates</td></tr>
         <tr><th scope="row">Two-line plates</th><td>84% exactly right</td><td>142 plates, mostly on trucks and vans</td></tr>
         <tr><th scope="row">More than two riders</th><td>16 right</td><td>24 photos</td></tr>
       </tbody>
     </table>
-    <p class="small">These numbers are from the full app on a computer. The project's reviewer measured the plates. This page uses smaller copies of the models. In the reviewer's test they gave the same “no helmet” answer for 178 of 180 photos, and the same plate score. Expect less on two-wheelers and on your own photos. <a href="https://github.com/Anshuman7183/challan-lens#how-good-is-it">All numbers and limits</a></p>
+    <p class="small">These numbers are from the full app on a computer. The project's reviewer measured them. This page uses smaller copies of the models. In the reviewer's test they gave the same “no helmet” answer for 178 of 180 helmet photos, and the same plate score. On 418 photos of Indian roads, 394 had the same alerts. Expect less on two-wheelers and on your own photos. <a href="https://github.com/Anshuman7183/challan-lens#how-good-is-it">All numbers and limits</a></p>
     <p>A photo can only show helmets and the number of riders. Crossing on red and driving on the wrong side need a video. The <a href="https://github.com/Anshuman7183/challan-lens">full app</a> checks those too.</p>
   </section>
 </main>
