@@ -1,6 +1,6 @@
 # How it works
 
-A picture, or about 6 frames per second of a video, goes through these steps. All numbers: [README](../README.md#how-good-is-it).
+A picture, or about 6 frames per second of a video, goes through these steps. All numbers: [RESULTS.md](RESULTS.md).
 
 ## 1. Finding vehicles and people
 
@@ -55,9 +55,9 @@ A picture, or about 6 frames per second of a video, goes through these steps. Al
 
 ## Twelve interview questions
 
-1. **What did you build and what did you reuse?** The detection and reading models are ready-made open models: D-FINE, DINOv2, YOLOv9 tiny and Awiros ANPR-OCR. This project's own work is the helmet classifier, the rules, the plate format search, the two-line plate handling and the app. I made it with AI coding tools.
+1. **What did you build and what did you reuse?** The detection and reading models are ready-made open models: D-FINE, DINOv2, YOLOv9 tiny and Awiros ANPR-OCR. Built for this project: the helmet classifier, the rules, the plate format search, the two-line plate handling and the app. I built it with Claude Code. A second AI assistant (Claude) reviewed it and wrote large parts too.
 2. **Why not train one model for everything?** There were only 2,270 labelled heads, too few for a big model, and it has to run without a graphics card. Separate steps can also be tested and replaced one by one.
-3. **How did you test the helmet classifier fairly?** Pictures were split into five groups, and each group was judged by a classifier that had not seen it. The harder test was riders on real roads in Jodhpur and Chennai, each road judged by a version that never saw it.
+3. **How did you test the helmet classifier fairly?** Pictures were split into five groups, and each group was judged by a classifier that had not seen it. The harder test was riders on real roads in Jodhpur and Chennai, each road judged by a version that never saw it. The second AI assistant labelled these riders from the pictures and measured the result. No person checked each label.
 4. **How good is the plate reader?** On a second set of 294 different plates, 94% of the one-line plates and 84% of the two-line plates were read exactly right. Some of them may have been in the model's training, so I expect less on a new camera.
 5. **What does "89% sure" mean?** It is the chance of the weakest character, lowered when the votes disagree. It is a warning sign, not a promise.
 6. **What if two vehicles pass close together?** The tracker can mix them up. It compares position, speed, size and type, but not looks.
