@@ -116,7 +116,7 @@ The full licence notes are in [NOTICE](../NOTICE).
 
 ## Training scripts
 
-`training-scripts` holds the scripts used to train and test the models. The reviewer ran them on Linux with Python 3.13, from the public code at commit b874034:
+`training-scripts` holds the scripts used to train and test the models. The reviewer ran them on Linux with Python 3.13, from the public code at commit 967d5dc:
 
 - **Plate model:** `export_ocr.py` and `flush_denormals.py` produce the plate model again, with the same SHA-256 as the released file. The step between them, from Paddle to ONNX, uses the separate tool [paddle2onnx](https://github.com/PaddlePaddle/Paddle2ONNX). No script here covers that step.
 - **Plate reader test:** `bench2.py` gave 88.8% exact on 1,595 plates, the same as the README said then. The reader is better now, see the table above.
